@@ -129,7 +129,7 @@ module "repowire_relay_deploy" {
         local.pg.workers_tail_read,
         local.pg.workers_scripts_write,
         local.pg.account_settings_read,
-        # Workers R2 Storage Write dropped, as for the shadow (verify first).
+        # Workers R2 Storage Write dropped, as for the shadow (no R2 binding).
       ]
     },
   ]
