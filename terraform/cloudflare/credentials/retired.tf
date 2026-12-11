@@ -1,4 +1,5 @@
-# Hand-minted tokens of 2026-12-11, replaced by the modules in tokens.tf.
+# Hand-minted tokens of 2026-12-11 (all four by the orchestrator, with the
+# full-access token), replaced by the modules in tokens.tf.
 # Step 1 (this file): import them with config matching the live tokens, so the
 # plan is import-only. Step 2, after every lane confirms it reads the new
 # Hermes item: delete this file; that apply revokes all four. The old Hermes
