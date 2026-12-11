@@ -113,23 +113,30 @@ resource "google_compute_ssl_certificate" "origin_ca" {
   }
 }
 
-# Cloudflare zone security settings — HTTPS enforcement and TLS hardening.
-# Origin CA domains get Full (Strict) to validate the cert on Gateway.
-# Other domains (e.g. Cloudflare Pages) get Full (sufficient for Pages-hosted sites).
-# Per-domain overrides (e.g. HTTP/3 off for SSE) via var.cloudflare_domain_settings.
-resource "cloudflare_zone_settings_override" "zone_settings" {
-  for_each = {
-    for domain in var.cloudflare_domains :
-    domain => local.cloudflare_zone_ids[domain]
-    if contains(keys(local.cloudflare_zone_ids), domain)
-  }
-  zone_id = each.value
-  settings {
-    ssl              = contains(var.origin_ca_domains, each.key) ? "strict" : "full"
-    always_use_https = "on"
-    min_tls_version  = "1.2"
-    tls_1_3          = "on"
-    http3            = lookup(lookup(var.cloudflare_domain_settings, each.key, {}), "http3", "on")
+# tf-migrate: # Cloudflare zone security settings — HTTPS enforcement and TLS hardening.
+# tf-migrate: # Origin CA domains get Full (Strict) to validate the cert on Gateway.
+# tf-migrate: # Other domains (e.g. Cloudflare Pages) get Full (sufficient for Pages-hosted sites).
+# tf-migrate: # Per-domain overrides (e.g. HTTP/3 off for SSE) via var.cloudflare_domain_settings.
+# tf-migrate: resource "cloudflare_zone_settings_override" "zone_settings" {
+# tf-migrate:   for_each = {
+# tf-migrate:     for domain in var.cloudflare_domains :
+# tf-migrate:     domain => local.cloudflare_zone_ids[domain]
+# tf-migrate:     if contains(keys(local.cloudflare_zone_ids), domain)
+# tf-migrate:   }
+# tf-migrate:   zone_id = each.value
+# tf-migrate:   settings {
+# tf-migrate:     ssl              = contains(var.origin_ca_domains, each.key) ? "strict" : "full"
+# tf-migrate:     always_use_https = "on"
+# tf-migrate:     min_tls_version  = "1.2"
+# tf-migrate:     tls_1_3          = "on"
+# tf-migrate:     http3            = lookup(lookup(var.cloudflare_domain_settings, each.key, {}), "http3", "on")
+# tf-migrate:   }
+# tf-migrate: }
+
+removed {
+  from = cloudflare_zone_settings_override.zone_settings
+  lifecycle {
+    destroy = false
   }
 }
 
