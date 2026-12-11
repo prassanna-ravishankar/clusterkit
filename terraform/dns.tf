@@ -121,31 +121,7 @@ module "dns_commonobligations" {
   ]
 }
 
-# Stale ExternalDNS ownership TXT at two apexes (old registry format, written
-# before v0.12). ExternalDNS 0.20 sees the owner here, wants the new-format
-# name "a-<apex>", which falls outside the zone and is never created, so it
-# force-updates the apex A record on every 1m sync. Imported only to delete
-# them in the follow-up PR; the apexes then match every other gateway apex
-# (no ownership TXT, left alone under upsert-only). Never edit these.
-locals {
-  externaldns_stale_apex_txt = {
-    "repowire.io"     = { id = "386dc0f941bdcb5d00187f7448b987d1", route = "repowire-web" }
-    "bananagraph.com" = { id = "6477a703829f8cf6de65f657b0548330", route = "bananagraph-frontend" }
-  }
-}
-
-resource "cloudflare_record" "externaldns_stale_apex_txt" {
-  for_each = local.externaldns_stale_apex_txt
-
-  zone_id = local.cloudflare_zone_ids[each.key]
-  name    = each.key
-  type    = "TXT"
-  content = "\"heritage=external-dns,external-dns/owner=clusterkit,external-dns/resource=httproute/clusterkit/${each.value.route}\""
-  ttl     = 1
-}
-
-import {
-  for_each = local.externaldns_stale_apex_txt
-  to       = cloudflare_record.externaldns_stale_apex_txt[each.key]
-  id       = "${local.cloudflare_zone_ids[each.key]}/${each.value.id}"
-}
+# The stale pre-v0.12 ExternalDNS apex ownership TXT records for repowire.io
+# and bananagraph.com were imported and deleted here: their new-format name
+# "a-<apex>" falls outside the zone, which made ExternalDNS force-update the
+# apex A records on every sync. All gateway apexes now carry no ownership TXT.
