@@ -30,11 +30,13 @@ resource "google_logging_project_exclusion" "sample_info_logs" {
   name = "sample-info-logs"
   # sample() in an exclusion filter matches the given fraction and excludes it.
   # To keep X% of logs, we must exclude (1 - X)%.
-  filter = <<-EOT
-    resource.type="k8s_container"
-    severity<"ERROR"
-    sample(insertId, ${1 - var.info_log_sample_rate})
-  EOT
+  # Clauses in info_sample_exempt are never sampled away.
+  filter = join("", [
+    "resource.type=\"k8s_container\"\n",
+    "severity<\"ERROR\"\n",
+    join("", [for c in var.info_sample_exempt : "NOT (${c})\n"]),
+    "sample(insertId, ${1 - var.info_log_sample_rate})\n",
+  ])
 }
 
 resource "google_logging_project_exclusion" "custom" {
