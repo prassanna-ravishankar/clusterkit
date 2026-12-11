@@ -14,6 +14,7 @@ terraform process:
                          T2 (resource runner) for terraform/projects/*/cloudflare
 OP_SERVICE_ACCOUNT_TOKEN must be set by the caller; the 1Password provider uses it.
 `init`, `validate`, `fmt` and `version` skip the Cloudflare token. Prints no secrets.
+CF_TF_TOKEN_REF=<op ref> overrides the Cloudflare token, for `plan` only.
 """
 
 import asyncio
@@ -54,6 +55,15 @@ def main() -> None:
     state_dir, tf_args = Path(sys.argv[1]), sys.argv[2:]
     ref = token_ref(state_dir)
     need_cf = tf_args[0] not in NO_CF_TOKEN
+
+    # CF_TF_TOKEN_REF swaps the Cloudflare token for read-only planning (for
+    # example before T1 exists). Refused for anything but plan.
+    override = os.environ.get("CF_TF_TOKEN_REF")
+    if override:
+        if tf_args[0] != "plan":
+            sys.exit("CF_TF_TOKEN_REF is allowed with plan only")
+        print(f"cf_tf: plan with token from {override}", file=sys.stderr)
+        ref = override
 
     values = asyncio.run(resolve([STATE_KEY_REF] + ([ref] if need_cf else [])))
     env = dict(os.environ, GOOGLE_ENCRYPTION_KEY=values[0])
