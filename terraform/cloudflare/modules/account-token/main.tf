@@ -25,6 +25,16 @@ terraform {
   }
 }
 
+locals {
+  policies_by_resources = {
+    for p in var.policies : jsonencode(p.resources) => {
+      effect            = "allow"
+      permission_groups = [for id in sort(p.permission_groups) : { id = id }]
+      resources         = jsonencode(p.resources)
+    }
+  }
+}
+
 resource "time_rotating" "this" {
   rotation_days = var.rotation_days
 }
@@ -34,12 +44,10 @@ resource "cloudflare_account_token" "this" {
   name       = var.name
   expires_on = formatdate("YYYY-MM-DD'T'hh:mm:ss'Z'", timeadd(time_rotating.this.rotation_rfc3339, "${var.grace_days * 24}h"))
 
+  # Canonical order (policies by resources JSON, groups by id): the provider
+  # reads tokens back in this order, so any other order is a permanent diff.
   policies = [
-    for p in var.policies : {
-      effect            = "allow"
-      permission_groups = [for id in p.permission_groups : { id = id }]
-      resources         = jsonencode(p.resources)
-    }
+    for k in sort(keys(local.policies_by_resources)) : local.policies_by_resources[k]
   ]
 
   lifecycle {

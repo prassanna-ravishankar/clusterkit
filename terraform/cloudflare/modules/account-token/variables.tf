@@ -14,6 +14,11 @@ variable "policies" {
     permission_groups = list(string)
     resources         = map(string)
   }))
+
+  validation {
+    condition     = length(distinct([for p in var.policies : jsonencode(p.resources)])) == length(var.policies)
+    error_message = "Each policy needs a distinct resources map; merge permission groups that share one."
+  }
 }
 
 variable "vault_id" {
