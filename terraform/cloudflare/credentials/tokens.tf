@@ -85,6 +85,7 @@ module "repowire_relay_shadow_deploy" {
         local.pg.workers_tail_read,
         local.pg.workers_scripts_write,
         local.pg.account_settings_read,
+        local.pg.d1_write, # native shadow: wrangler d1 migrations and the binding
       ]
     },
   ]
