@@ -131,8 +131,9 @@ module "dns_commonobligations" {
 #      ExternalDNS (0.20, upsert-only) ignores it and stops sourcing the name.
 #   2. This apply: import the A record (content unchanged, the Gateway IP) and
 #      ExternalDNS's ownership TXT a-relay.repowire.io.
-#   3. Follow-up commit: delete the TXT resource below. The record is then
-#      unowned in ExternalDNS's registry, so even --policy=sync leaves it alone.
+#   3. Done: ExternalDNS's ownership TXT a-relay.repowire.io was imported and
+#      then deleted through Terraform. The record is unowned in ExternalDNS's
+#      registry, so even --policy=sync leaves it alone.
 #   4. At GKE retirement, before the static IP is released: content becomes
 #      192.0.2.1 (originless, in place, still proxied; the Worker serves all).
 # Apex and docs records stay with ExternalDNS.
@@ -150,19 +151,4 @@ module "dns_repowire" {
 import {
   to = module.dns_repowire.cloudflare_record.records["relay"]
   id = "${local.cloudflare_zone_ids["repowire.io"]}/6cc2ba3df3a99995b986de3c20b94156"
-}
-
-# ExternalDNS ownership record for relay.repowire.io. Imported only to delete
-# it through Terraform in step 3; never edit it.
-resource "cloudflare_record" "externaldns_owner_relay_repowire" {
-  zone_id = local.cloudflare_zone_ids["repowire.io"]
-  name    = "a-relay"
-  type    = "TXT"
-  content = "\"heritage=external-dns,external-dns/owner=clusterkit,external-dns/resource=httproute/clusterkit/repowire-relay\""
-  ttl     = 1
-}
-
-import {
-  to = cloudflare_record.externaldns_owner_relay_repowire
-  id = "${local.cloudflare_zone_ids["repowire.io"]}/60eddcafc29ed61217f115ee860cdb78"
 }
