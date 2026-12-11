@@ -1,0 +1,35 @@
+# Permission group and zone IDs, by name. Hardcoded on purpose: the minter
+# token (T1) holds only API Tokens and Account Settings, so it cannot look up
+# zones, and permission group IDs are stable. Taken from
+# GET /accounts/{id}/tokens/permission_groups and GET /zones on 2026-12-11.
+
+locals {
+  pg = {
+    account_settings_read       = "c1fde68c7bcc44588cbb6ddbc16d6480"
+    workers_scripts_write       = "e086da7e2179491d91ee5f35b3ca210a"
+    workers_tail_read           = "05880cd1bdc24d8bae0be2136972816b"
+    workers_observability_read  = "66c1ed49f4ed46098b75696a6d4ee3c9"
+    workers_containers_write    = "bdbcd690c763475a985e8641dddc09f7"
+    workers_r2_storage_write    = "bf7481a1826f439697cb59a20b22293e"
+    r2_bucket_item_read         = "6a018a9f2fc74eb6b293b0c548f38b39"
+    r2_bucket_item_write        = "2efd5506f9c8494dacb1fa10a3e7d5b6"
+    d1_write                    = "09b2857d1c31407795e75e3fed8617a1"
+    queues_write                = "366f57075ffc42689627bcf8242a1b6d"
+    access_apps_policies_write  = "1e13c5124ca64b72b1969a67e8829049" # account scope
+    access_service_tokens_write = "a1c0fec57cf94af79479a6d827fa518c"
+    notifications_write         = "c3c847c5802d4ce3ba00e3e97b3c8555"
+    zone_read                   = "c8fed203ed3043cba015a93ad1616f1f"
+    workers_routes_write        = "28f4b596e7d643029c524985477ae49a"
+    cache_purge                 = "e17beae8b8cb423a99b1730f21238bed"
+  }
+
+  zone = {
+    "a2aregistry.org" = "9dbe037cf8e69ded608e718dd47c4d95"
+    "repowire.io"     = "6e404d07f03aa873cbdeb88ad125ae51"
+    "webwhen.ai"      = "7fa3e0c710a8a413ecfe490f1a694894"
+  }
+
+  account_resource = { "com.cloudflare.api.account.${var.account_id}" = "*" }
+
+  zone_resource = { for name, id in local.zone : name => { "com.cloudflare.api.account.zone.${id}" = "*" } }
+}

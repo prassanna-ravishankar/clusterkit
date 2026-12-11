@@ -1,0 +1,12 @@
+# IDs and 1Password references only. Never a token value.
+output "tokens" {
+  description = "Token id, expiry and 1Password reference per minted token"
+  value = {
+    for k, m in {
+      terraform-cf-resources       = module.terraform_cf_resources
+      a2a-registry-deploy          = module.a2a_registry_deploy
+      repowire-relay-shadow-deploy = module.repowire_relay_shadow_deploy
+      webwhen-shadow-deploy        = module.webwhen_shadow_deploy
+    } : k => { id = m.token_id, expires_on = m.expires_on, item = m.item_reference }
+  }
+}

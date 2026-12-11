@@ -1,0 +1,112 @@
+# Every Cloudflare API token, minted here and delivered to 1Password Hermes.
+# Consumers read op://Hermes/<item_title>/password through the 1Password SDK.
+
+# T2: runs terraform/projects/*/cloudflare. Cannot manage tokens (Cloudflare
+# refuses that for API-created tokens), so minting stays with T1.
+module "terraform_cf_resources" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "terraform-cf-resources"
+  item_title = "cloudflare-tf terraform-cf-resources"
+
+  policies = [
+    {
+      resources = local.account_resource
+      permission_groups = [
+        local.pg.account_settings_read,
+        local.pg.workers_r2_storage_write,
+        local.pg.d1_write,
+        local.pg.queues_write,
+        local.pg.access_apps_policies_write,
+        local.pg.access_service_tokens_write,
+        local.pg.notifications_write,
+      ]
+    },
+    {
+      resources = merge(values(local.zone_resource)...)
+      permission_groups = [
+        local.pg.zone_read,
+        local.pg.workers_routes_write,
+      ]
+    },
+  ]
+}
+
+# Deploy tokens: like-for-like replacements of the hand-minted tokens of
+# 2026-12-11 (same permission groups and resources). Narrowed in a later PR,
+# once Terraform owns routes, Access and buckets.
+
+module "a2a_registry_deploy" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "a2a-registry-deploy"
+  item_title = "cloudflare-tf a2a-registry-deploy"
+
+  policies = [
+    {
+      resources = local.zone_resource["a2aregistry.org"]
+      permission_groups = [
+        local.pg.zone_read,
+        local.pg.workers_routes_write,
+        local.pg.cache_purge,
+      ]
+    },
+    {
+      resources = local.account_resource
+      permission_groups = [
+        local.pg.queues_write,
+        local.pg.d1_write,
+        local.pg.workers_tail_read,
+        local.pg.access_service_tokens_write,
+        local.pg.workers_scripts_write,
+        local.pg.account_settings_read,
+        local.pg.access_apps_policies_write,
+      ]
+    },
+  ]
+}
+
+module "repowire_relay_shadow_deploy" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "repowire-relay-shadow-deploy"
+  item_title = "cloudflare-tf repowire-relay-shadow-deploy"
+
+  policies = [
+    {
+      resources = local.account_resource
+      permission_groups = [
+        local.pg.workers_containers_write,
+        local.pg.workers_observability_read,
+        local.pg.workers_r2_storage_write,
+        local.pg.workers_tail_read,
+        local.pg.workers_scripts_write,
+        local.pg.account_settings_read,
+      ]
+    },
+  ]
+}
+
+module "webwhen_shadow_deploy" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "webwhen-shadow-deploy"
+  item_title = "cloudflare-tf webwhen-shadow-deploy"
+
+  policies = [
+    {
+      resources = local.account_resource
+      permission_groups = [
+        local.pg.workers_containers_write,
+        local.pg.workers_observability_read,
+        local.pg.workers_tail_read,
+        local.pg.workers_scripts_write,
+        local.pg.account_settings_read,
+      ]
+    },
+  ]
+}

@@ -14,6 +14,11 @@ terraform process:
                          T2 (resource runner) for terraform/projects/*/cloudflare
 OP_SERVICE_ACCOUNT_TOKEN must be set by the caller; the 1Password provider uses it.
 `init`, `validate`, `fmt` and `version` skip the Cloudflare token. Prints no secrets.
+CF_TF_TOKEN_REF=<op ref> overrides the Cloudflare token, for `plan` only.
+CF_TF_MINTER_REF=<op ref> replaces T1 for the credentials state, for any command
+(the interim minter until T1 exists; unset it to swap to T1). The token reaches
+the provider only as CLOUDFLARE_API_TOKEN in the process env, never in config
+or state.
 """
 
 import asyncio
@@ -33,7 +38,10 @@ NO_CF_TOKEN = {"init", "validate", "fmt", "version", "providers"}
 def token_ref(state_dir: Path) -> str:
     parts = state_dir.resolve().parts
     if parts[-2:] == ("cloudflare", "credentials"):
-        return T1_REF
+        minter = os.environ.get("CF_TF_MINTER_REF")
+        if minter:
+            print(f"cf_tf: minter token from {minter}", file=sys.stderr)
+        return minter or T1_REF
     if parts[-1] == "cloudflare" and "projects" in parts:
         return T2_REF
     sys.exit(f"{state_dir} is not a Cloudflare state directory")
@@ -54,6 +62,15 @@ def main() -> None:
     state_dir, tf_args = Path(sys.argv[1]), sys.argv[2:]
     ref = token_ref(state_dir)
     need_cf = tf_args[0] not in NO_CF_TOKEN
+
+    # CF_TF_TOKEN_REF swaps the Cloudflare token for read-only planning (for
+    # example before T1 exists). Refused for anything but plan.
+    override = os.environ.get("CF_TF_TOKEN_REF")
+    if override:
+        if tf_args[0] != "plan":
+            sys.exit("CF_TF_TOKEN_REF is allowed with plan only")
+        print(f"cf_tf: plan with token from {override}", file=sys.stderr)
+        ref = override
 
     values = asyncio.run(resolve([STATE_KEY_REF] + ([ref] if need_cf else [])))
     env = dict(os.environ, GOOGLE_ENCRYPTION_KEY=values[0])
