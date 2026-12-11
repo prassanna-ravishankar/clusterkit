@@ -5,15 +5,13 @@
 
 # Look up zone IDs dynamically from domain names
 data "cloudflare_zones" "managed" {
-  filter {
-    name   = ""
-    status = "active"
-  }
+  status    = "active"
+  max_items = 100
 }
 
 locals {
   cloudflare_zone_ids = {
-    for zone in data.cloudflare_zones.managed.zones :
+    for zone in data.cloudflare_zones.managed.result :
     zone.name => zone.id
     if contains(var.cloudflare_domains, zone.name)
   }

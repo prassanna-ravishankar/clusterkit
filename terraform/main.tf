@@ -95,7 +95,7 @@ resource "tls_cert_request" "origin_ca" {
 resource "cloudflare_origin_ca_certificate" "origin_ca" {
   for_each           = toset(var.origin_ca_domains)
   csr                = tls_cert_request.origin_ca[each.key].cert_request_pem
-  hostnames          = [each.key, "*.${each.key}"]
+  hostnames          = sort([each.key, "*.${each.key}"]) # v5 list; state holds sorted order
   request_type       = "origin-rsa"
   requested_validity = 5475 # 15 years
 }
@@ -113,31 +113,40 @@ resource "google_compute_ssl_certificate" "origin_ca" {
   }
 }
 
-# tf-migrate: # Cloudflare zone security settings — HTTPS enforcement and TLS hardening.
-# tf-migrate: # Origin CA domains get Full (Strict) to validate the cert on Gateway.
-# tf-migrate: # Other domains (e.g. Cloudflare Pages) get Full (sufficient for Pages-hosted sites).
-# tf-migrate: # Per-domain overrides (e.g. HTTP/3 off for SSE) via var.cloudflare_domain_settings.
-# tf-migrate: resource "cloudflare_zone_settings_override" "zone_settings" {
-# tf-migrate:   for_each = {
-# tf-migrate:     for domain in var.cloudflare_domains :
-# tf-migrate:     domain => local.cloudflare_zone_ids[domain]
-# tf-migrate:     if contains(keys(local.cloudflare_zone_ids), domain)
-# tf-migrate:   }
-# tf-migrate:   zone_id = each.value
-# tf-migrate:   settings {
-# tf-migrate:     ssl              = contains(var.origin_ca_domains, each.key) ? "strict" : "full"
-# tf-migrate:     always_use_https = "on"
-# tf-migrate:     min_tls_version  = "1.2"
-# tf-migrate:     tls_1_3          = "on"
-# tf-migrate:     http3            = lookup(lookup(var.cloudflare_domain_settings, each.key, {}), "http3", "on")
-# tf-migrate:   }
-# tf-migrate: }
 
-removed {
-  from = cloudflare_zone_settings_override.zone_settings
-  lifecycle {
-    destroy = false
-  }
+# Cloudflare zone security settings: HTTPS enforcement and TLS hardening.
+# Origin CA domains get Full (Strict) to validate the cert on Gateway; other
+# domains (e.g. Cloudflare Pages) get Full. Per-domain overrides (e.g. HTTP/3
+# off for SSE) via var.cloudflare_domain_settings. One resource per
+# (zone, setting): provider v5 replaced cloudflare_zone_settings_override.
+locals {
+  zone_settings = merge([
+    for domain, zone_id in local.cloudflare_zone_ids : {
+      for setting, value in {
+        ssl              = contains(var.origin_ca_domains, domain) ? "strict" : "full"
+        always_use_https = "on"
+        min_tls_version  = "1.2"
+        tls_1_3          = "on"
+        http3            = lookup(lookup(var.cloudflare_domain_settings, domain, {}), "http3", "on")
+      } : "${domain}/${setting}" => { zone_id = zone_id, setting = setting, value = value }
+    }
+  ]...)
+}
+
+resource "cloudflare_zone_setting" "zone" {
+  for_each = local.zone_settings
+
+  zone_id    = each.value.zone_id
+  setting_id = each.value.setting
+  value      = each.value.value
+}
+
+# Adopt the live settings (phase 1 dropped the v4 override from state without
+# touching the zones). Safe to delete after the first v5 apply.
+import {
+  for_each = local.zone_settings
+  to       = cloudflare_zone_setting.zone[each.key]
+  id       = "${each.value.zone_id}/${each.value.setting}"
 }
 
 # Gateway API - Shared Gateway for all applications
