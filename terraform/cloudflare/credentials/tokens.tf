@@ -112,6 +112,49 @@ module "repowire_relay_shadow_r2" {
   ]
 }
 
+# Relay production: deploy token (same scopes as the shadow's) and Litestream
+# S3 credentials for the production bucket only.
+module "repowire_relay_deploy" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "repowire-relay-deploy"
+  item_title = "cloudflare-tf repowire-relay-deploy"
+
+  policies = [
+    {
+      resources = local.account_resource
+      permission_groups = [
+        local.pg.workers_containers_write,
+        local.pg.workers_observability_read,
+        local.pg.workers_r2_storage_write,
+        local.pg.workers_tail_read,
+        local.pg.workers_scripts_write,
+        local.pg.account_settings_read,
+      ]
+    },
+  ]
+}
+
+module "repowire_relay_r2" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "repowire-relay-r2"
+  item_title = "cloudflare-tf repowire-relay-r2"
+  r2_s3      = true
+
+  policies = [
+    {
+      resources = { "com.cloudflare.edge.r2.bucket.${var.account_id}_default_repowire-relay" = "*" }
+      permission_groups = [
+        local.pg.r2_bucket_item_write,
+        local.pg.r2_bucket_item_read,
+      ]
+    },
+  ]
+}
+
 module "webwhen_shadow_deploy" {
   source     = "../modules/account-token"
   account_id = var.account_id
