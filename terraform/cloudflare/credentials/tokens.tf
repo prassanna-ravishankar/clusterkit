@@ -111,7 +111,7 @@ module "repowire_relay_shadow_r2" {
   ]
 }
 
-# Relay production: deploy token (same scopes as the shadow's) and Litestream
+# Relay production: deploy token (narrowed like the shadow's) and Litestream
 # S3 credentials for the production bucket only.
 module "repowire_relay_deploy" {
   source     = "../modules/account-token"
@@ -126,10 +126,10 @@ module "repowire_relay_deploy" {
       permission_groups = [
         local.pg.workers_containers_write,
         local.pg.workers_observability_read,
-        local.pg.workers_r2_storage_write,
         local.pg.workers_tail_read,
         local.pg.workers_scripts_write,
         local.pg.account_settings_read,
+        # Workers R2 Storage Write dropped, as for the shadow (verify first).
       ]
     },
   ]
