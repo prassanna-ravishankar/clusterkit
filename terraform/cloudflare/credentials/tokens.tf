@@ -90,6 +90,28 @@ module "repowire_relay_shadow_deploy" {
   ]
 }
 
+# Relay Litestream: S3 credentials for one bucket (owned by
+# terraform/projects/repowire/cloudflare). Replaces the hand-minted
+# repowire-relay-shadow-r2 token, same permission groups and resource.
+module "repowire_relay_shadow_r2" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "repowire-relay-shadow-r2"
+  item_title = "cloudflare-tf repowire-relay-shadow-r2"
+  r2_s3      = true
+
+  policies = [
+    {
+      resources = { "com.cloudflare.edge.r2.bucket.${var.account_id}_default_repowire-relay-shadow" = "*" }
+      permission_groups = [
+        local.pg.r2_bucket_item_write,
+        local.pg.r2_bucket_item_read,
+      ]
+    },
+  ]
+}
+
 module "webwhen_shadow_deploy" {
   source     = "../modules/account-token"
   account_id = var.account_id

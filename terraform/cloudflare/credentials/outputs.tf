@@ -6,6 +6,7 @@ output "tokens" {
       terraform-cf-resources       = module.terraform_cf_resources
       a2a-registry-deploy          = module.a2a_registry_deploy
       repowire-relay-shadow-deploy = module.repowire_relay_shadow_deploy
+      repowire-relay-shadow-r2     = module.repowire_relay_shadow_r2
       webwhen-shadow-deploy        = module.webwhen_shadow_deploy
     } : k => { id = m.token_id, expires_on = m.expires_on, item = m.item_reference }
   }
