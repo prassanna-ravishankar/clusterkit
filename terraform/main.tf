@@ -54,6 +54,15 @@ module "logging" {
   exclude_health_checks = true
   exclude_gke_noise     = true
   info_log_sample_rate  = 0.1 # Keep only 10% of INFO logs
+
+  # Kept in full: a2a-registry review decisions and rate-limit lines (used to
+  # measure the review backlog and limits; first set live, codified here).
+  info_sample_exempt = [
+    trimspace(<<-EOT
+      resource.labels.namespace_name="a2aregistry" AND (jsonPayload.event=("card_review" OR "card_review_deferred") OR textPayload=~"\] rate_limited\s")
+    EOT
+    ),
+  ]
   health_check_patterns = ["/health", "/healthz", "/ready", "GET /health"]
 
   custom_exclusions = {

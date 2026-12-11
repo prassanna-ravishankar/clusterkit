@@ -38,6 +38,12 @@ variable "info_log_sample_rate" {
   }
 }
 
+variable "info_sample_exempt" {
+  description = "Log filter clauses kept in full despite INFO sampling (each becomes NOT (clause) in the sampling exclusion)"
+  type        = list(string)
+  default     = []
+}
+
 variable "custom_exclusions" {
   description = "Custom log exclusions as a map of name => filter"
   type        = map(string)
