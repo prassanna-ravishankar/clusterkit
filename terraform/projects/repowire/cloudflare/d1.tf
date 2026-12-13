@@ -6,8 +6,9 @@ resource "cloudflare_d1_database" "relay_native_shadow" {
   account_id            = var.account_id
   name                  = "repowire-relay-native-shadow"
   primary_location_hint = "weur" # beside the WEUR R2 buckets
-  # Explicit default: left unset, provider v5 proposes a no-op update every plan.
-  read_replication = { mode = "disabled" }
+  # Read replicas for the dial path's key read (withSession "first-unconstrained").
+  # Shadow only, as a latency measurement; prod stays on the primary until decided.
+  read_replication = { mode = "auto" }
 
   lifecycle {
     prevent_destroy = true
