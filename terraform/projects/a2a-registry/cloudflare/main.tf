@@ -2,6 +2,8 @@ resource "cloudflare_d1_database" "registry" {
   account_id            = var.account_id
   name                  = var.d1_name
   primary_location_hint = var.d1_location_hint
+  # Explicit default: left unset, provider v5 proposes a no-op update every plan.
+  read_replication = { mode = "disabled" }
 
   lifecycle {
     prevent_destroy = true
