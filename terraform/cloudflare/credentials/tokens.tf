@@ -33,9 +33,9 @@ module "terraform_cf_resources" {
   ]
 }
 
-# Deploy tokens: like-for-like replacements of the hand-minted tokens of
-# 2026-12-11 (same permission groups and resources). Narrowed in a later PR,
-# once Terraform owns routes, Access and buckets.
+# Deploy tokens: replacements of the hand-minted tokens of 2026-12-11,
+# narrowed to what wrangler needs now that Terraform owns routes, Access and
+# buckets (no zone permissions beyond cache purge, no resource creation).
 
 module "a2a_registry_deploy" {
   source     = "../modules/account-token"
@@ -46,23 +46,20 @@ module "a2a_registry_deploy" {
 
   policies = [
     {
+      # CI cache purge after site deploys. Routes are Terraform's.
       resources = local.zone_resource["a2aregistry.org"]
       permission_groups = [
-        local.pg.zone_read,
-        local.pg.workers_routes_write,
         local.pg.cache_purge,
       ]
     },
     {
       resources = local.account_resource
       permission_groups = [
-        local.pg.queues_write,
-        local.pg.d1_write,
+        local.pg.queues_write, # consumer registration on wrangler deploy
+        local.pg.d1_write,     # wrangler d1 migrations and the ETL
         local.pg.workers_tail_read,
-        local.pg.access_service_tokens_write,
         local.pg.workers_scripts_write,
         local.pg.account_settings_read,
-        local.pg.access_apps_policies_write,
       ]
     },
   ]
@@ -81,11 +78,12 @@ module "repowire_relay_shadow_deploy" {
       permission_groups = [
         local.pg.workers_containers_write,
         local.pg.workers_observability_read,
-        local.pg.workers_r2_storage_write,
         local.pg.workers_tail_read,
         local.pg.workers_scripts_write,
         local.pg.account_settings_read,
         local.pg.d1_write, # native shadow: wrangler d1 migrations and the binding
+        # Workers R2 Storage Write dropped: Terraform owns the buckets, and the
+        # Worker has no R2 binding (Litestream uses the bucket-scoped S3 token).
       ]
     },
   ]
@@ -113,7 +111,7 @@ module "repowire_relay_shadow_r2" {
   ]
 }
 
-# Relay production: deploy token (same scopes as the shadow's) and Litestream
+# Relay production: deploy token (narrowed like the shadow's) and Litestream
 # S3 credentials for the production bucket only.
 module "repowire_relay_deploy" {
   source     = "../modules/account-token"
@@ -128,10 +126,10 @@ module "repowire_relay_deploy" {
       permission_groups = [
         local.pg.workers_containers_write,
         local.pg.workers_observability_read,
-        local.pg.workers_r2_storage_write,
         local.pg.workers_tail_read,
         local.pg.workers_scripts_write,
         local.pg.account_settings_read,
+        # Workers R2 Storage Write dropped, as for the shadow (no R2 binding).
       ]
     },
   ]
