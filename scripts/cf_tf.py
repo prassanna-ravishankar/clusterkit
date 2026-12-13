@@ -14,6 +14,9 @@ terraform process:
                          T2 (resource runner) for terraform/projects/*/cloudflare
 OP_SERVICE_ACCOUNT_TOKEN must be set by the caller; the 1Password provider uses it.
 `init`, `validate`, `fmt` and `version` skip the Cloudflare token. Prints no secrets.
+Every command that uses a Cloudflare token first checks it with Cloudflare and
+refuses if it is inactive or expires within 7 days (CF_TF_ALLOW_EXPIRING=1
+overrides once).
 CF_TF_TOKEN_REF=<op ref> overrides the Cloudflare token, for `plan` only.
 CF_TF_MINTER_REF=<op ref> replaces T1 for the credentials state, for any command
 (the interim minter until T1 exists; unset it to swap to T1). The token reaches
@@ -22,9 +25,13 @@ or state.
 """
 
 import asyncio
+import json
 import os
 import shutil
 import sys
+import urllib.error
+import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
 
 from onepassword import Client
@@ -32,6 +39,8 @@ from onepassword import Client
 STATE_KEY_REF = "op://Hermes/terraform state key cloudflare/password"
 T1_REF = "op://Hermes/cloudflare terraform-cf-credentials/credential"
 T2_REF = "op://Hermes/cloudflare-tf terraform-cf-resources/password"
+ACCOUNT_ID = "44de3741e899093fa63d8486dd17bf6d"
+MIN_DAYS_LEFT = 7
 NO_CF_TOKEN = {"init", "validate", "fmt", "version", "providers"}
 
 
@@ -45,6 +54,42 @@ def token_ref(state_dir: Path) -> str:
     if parts[-1] == "cloudflare" and "projects" in parts:
         return T2_REF
     sys.exit(f"{state_dir} is not a Cloudflare state directory")
+
+
+def verify(token: str) -> dict | None:
+    """Token details from Cloudflare (user- or account-owned), or None."""
+    for path in ("user/tokens/verify", f"accounts/{ACCOUNT_ID}/tokens/verify"):
+        req = urllib.request.Request(
+            f"https://api.cloudflare.com/client/v4/{path}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)["result"]
+        except urllib.error.HTTPError:
+            continue
+    return None
+
+
+def check_expiry(token: str, ref: str) -> None:
+    """Refuse to run on a token that is invalid or expires within MIN_DAYS_LEFT."""
+    info = verify(token)
+    if not info or info.get("status") != "active":
+        sys.exit(
+            f"cf_tf: token from {ref} is not active ({info and info.get('status')})"
+        )
+    if not info.get("expires_on"):
+        return
+    expires = datetime.fromisoformat(info["expires_on"])
+    days = (expires - datetime.now(UTC)).total_seconds() / 86400
+    msg = f"token from {ref} expires {info['expires_on']} ({days:.1f} days)"
+    if days <= MIN_DAYS_LEFT and not os.environ.get("CF_TF_ALLOW_EXPIRING"):
+        sys.exit(
+            f"cf_tf: REFUSING: {msg}, within {MIN_DAYS_LEFT} days. Rotate or replace "
+            "it (credentials state: T1 or CF_TF_MINTER_REF; projects: apply the "
+            "credentials state to rotate T2). CF_TF_ALLOW_EXPIRING=1 overrides once."
+        )
+    print(f"cf_tf: {msg}", file=sys.stderr)
 
 
 async def resolve(refs: list[str]) -> list[str]:
@@ -75,6 +120,7 @@ def main() -> None:
     values = asyncio.run(resolve([STATE_KEY_REF] + ([ref] if need_cf else [])))
     env = dict(os.environ, GOOGLE_ENCRYPTION_KEY=values[0])
     if need_cf:
+        check_expiry(values[1], ref)
         env["CLOUDFLARE_API_TOKEN"] = values[1]
     else:
         env.pop("CLOUDFLARE_API_TOKEN", None)
