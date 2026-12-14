@@ -25,7 +25,9 @@ module "terraform_cf_resources" {
       ]
     },
     {
-      resources = merge(values(local.zone_resource)...)
+      # Only zones that carry a Terraform Worker route (repowire.io: relay).
+      # Each other zone joins in the PR that adds its route.
+      resources = local.zone_resource["repowire.io"]
       permission_groups = [
         local.pg.zone_read,
         local.pg.workers_routes_write,
