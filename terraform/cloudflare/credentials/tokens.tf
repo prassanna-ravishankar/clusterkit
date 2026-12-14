@@ -17,6 +17,7 @@ module "terraform_cf_resources" {
         local.pg.account_settings_read,
         local.pg.workers_r2_storage_write,
         local.pg.d1_write,
+        local.pg.workers_kv_storage_write,
         local.pg.queues_write,
         local.pg.access_apps_policies_write,
         local.pg.access_service_tokens_write,
