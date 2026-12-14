@@ -73,7 +73,8 @@ clusterkit namespace (Gateway + all HTTPRoutes)
 Both use the same GCP project (`baldmaninc`) but maintain separate Terraform states.
 
 **3. Cloudflare states** (provider v5, bucket `tf-state-baldmaninc-cf`, CSEK-encrypted):
-- `terraform/cloudflare/credentials/`: every Cloudflare API token, written to 1Password Hermes. Runs with the dashboard-made minter token (T1).
+- `terraform/cloudflare/credentials/`: every Cloudflare API token, written to 1Password Hermes. Runs with the dashboard-made minter token T1 (`op://Hermes/cloudflare terraform-minter`, Account API Tokens Write only), which the wrapper checks for scope and expiry.
+- Rotation: minted tokens rotate on the first credentials apply after their 90-day mark (2027-03-11 to 03-13) and hard-expire 14 days later (03-25 to 03-27). T1 expires 2027-03-14, so in early March Prass makes a new T1 in the dashboard and replaces the Hermes item first, then the credentials state is applied once to rotate the minted set.
 - `terraform/projects/<p>/cloudflare/`: project R2, D1, Queues, Access, Worker routes. Runs with T2, which Terraform mints.
 - Always run through `uv run scripts/cf_tf.py <state-dir> <terraform args>`. It supplies the state key and the token from 1Password via the SDK. Bootstrap: `scripts/bootstrap_cf_state.py`.
 - wrangler (in app repos) owns Workers, DOs, containers, crons, bindings and secrets. Never declare those in Terraform, and never `wrangler ... create` a resource Terraform owns.
