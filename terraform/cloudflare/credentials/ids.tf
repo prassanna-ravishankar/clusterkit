@@ -7,6 +7,7 @@ locals {
   pg = {
     account_settings_read       = "c1fde68c7bcc44588cbb6ddbc16d6480"
     workers_scripts_write       = "e086da7e2179491d91ee5f35b3ca210a"
+    pages_read                  = "e247aedd66bd41cc9193af0213416666"
     workers_tail_read           = "05880cd1bdc24d8bae0be2136972816b"
     workers_observability_read  = "66c1ed49f4ed46098b75696a6d4ee3c9"
     workers_containers_write    = "bdbcd690c763475a985e8641dddc09f7"

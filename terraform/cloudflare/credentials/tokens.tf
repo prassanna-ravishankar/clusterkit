@@ -23,6 +23,7 @@ module "terraform_cf_resources" {
         local.pg.access_service_tokens_write,
         local.pg.notifications_write,
         local.pg.ai_gateway_write, # torale: the dev AI Gateway and its spend limit
+        local.pg.pages_read,       # feedforward: the imported spotify-redirect project (Write when it first changes)
       ]
     },
     {
