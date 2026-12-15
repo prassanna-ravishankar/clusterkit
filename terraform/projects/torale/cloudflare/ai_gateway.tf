@@ -24,10 +24,9 @@ resource "cloudflare_ai_gateway" "webwhen_dev" {
     rules = [
       {
         limit_type = "cost" # USD, as the gateway prices the request
-        limit      = 15
+        limit      = 5
         # One week, assuming seconds. The unit is undocumented (provider, SDKs and
-        # API reference say only "integer >= 0"); the dashboard shows presets
-        # ("per day"). Check after apply that the rule reads "per week" there.
+        # API reference say only "integer >= 0"). Read it back from the API after apply.
         window    = 604800
         technique = "fixed"
         enabled   = true
