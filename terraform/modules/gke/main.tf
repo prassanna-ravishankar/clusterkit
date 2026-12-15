@@ -11,6 +11,20 @@ resource "google_container_cluster" "primary" {
     channel = "REGULAR"
   }
 
+  # Automatic upgrades (control plane and nodes) only inside this window.
+  # GKE needs at least 48 h of availability per 92-day rolling window, in
+  # stretches of 4 h or more. Repairs and emergency upgrades ignore it.
+  dynamic "maintenance_policy" {
+    for_each = var.maintenance_window == null ? [] : [var.maintenance_window]
+    content {
+      recurring_window {
+        start_time = maintenance_policy.value.start_time
+        end_time   = maintenance_policy.value.end_time
+        recurrence = maintenance_policy.value.recurrence
+      }
+    }
+  }
+
   # Network configuration (use default VPC for simplicity)
   network    = "default"
   subnetwork = "default"
