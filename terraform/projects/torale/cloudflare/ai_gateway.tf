@@ -1,0 +1,45 @@
+# Dev and eval traffic for the Cloudflare rewrite. It uses the prod Gemini key
+# (Prass, 2026-12-15), so this gateway's spend limit is the only cap on it.
+# Prod traffic never passes here: GKE calls Google directly, and the Workers
+# prod gateway comes with Phase 7. Spend here is therefore dev spend; requests
+# also carry cf-aig-metadata {"env":"dev", ...} for per-lane breakdowns.
+resource "cloudflare_ai_gateway" "webwhen_dev" {
+  account_id = var.account_id
+  id         = "webwhen-dev"
+
+  authentication = true # callers need an AI Gateway Run token
+  byok_only      = true # our own provider key only; no Unified Billing fallback
+
+  cache_ttl                  = 0 # evals re-run the same prompts; every run must reach the model
+  cache_invalidate_on_update = true
+  collect_logs               = true # per-request cost and tokens for the eval report
+  log_management             = 100000
+  log_management_strategy    = "DELETE_OLDEST"
+
+  rate_limiting_interval = 0
+  rate_limiting_limit    = 0
+
+  spend_limits = {
+    enabled = true
+    rules = [
+      {
+        limit_type = "cost" # USD, as the gateway prices the request
+        limit      = 15
+        window     = 604800 # one week, in seconds
+        technique  = "fixed"
+        enabled    = true
+      },
+    ]
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+output "ai_gateway" {
+  description = "Gateway id for the webwhen worker and eval harness"
+  value = {
+    dev_gateway_id = cloudflare_ai_gateway.webwhen_dev.id
+  }
+}

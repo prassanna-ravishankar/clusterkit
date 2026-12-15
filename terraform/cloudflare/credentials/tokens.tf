@@ -22,6 +22,7 @@ module "terraform_cf_resources" {
         local.pg.access_apps_policies_write,
         local.pg.access_service_tokens_write,
         local.pg.notifications_write,
+        local.pg.ai_gateway_edit, # torale: the dev AI Gateway and its spend limit
       ]
     },
     {
@@ -31,6 +32,27 @@ module "terraform_cf_resources" {
       permission_groups = [
         local.pg.zone_read,
         local.pg.workers_routes_write,
+      ]
+    },
+  ]
+}
+
+# webwhen dev and evals: calls the dev AI Gateway (authenticated) and reads its
+# logs for per-request cost. Run and Read are account-scoped only, so this token
+# can call every gateway in the account; only webwhen-dev exists, and it is BYOK.
+module "webwhen_dev_ai_gateway" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "webwhen-dev-ai-gateway"
+  item_title = "cloudflare-tf webwhen-dev-ai-gateway"
+
+  policies = [
+    {
+      resources = local.account_resource
+      permission_groups = [
+        local.pg.ai_gateway_run,
+        local.pg.ai_gateway_read,
       ]
     },
   ]

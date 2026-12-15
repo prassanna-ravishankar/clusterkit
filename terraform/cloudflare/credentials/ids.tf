@@ -22,6 +22,10 @@ locals {
     zone_read                   = "c8fed203ed3043cba015a93ad1616f1f"
     workers_routes_write        = "28f4b596e7d643029c524985477ae49a"
     cache_purge                 = "e17beae8b8cb423a99b1730f21238bed"
+    # Fill from GET /accounts/{id}/tokens/permission_groups before applying.
+    ai_gateway_read = "FILL: AI Gateway Read"
+    ai_gateway_edit = "FILL: AI Gateway Edit"
+    ai_gateway_run  = "FILL: AI Gateway Run"
   }
 
   zone = {
