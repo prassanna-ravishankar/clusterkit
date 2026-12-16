@@ -186,6 +186,28 @@ module "repowire_relay_native_t0" {
   ]
 }
 
+# Native runbook step 4b: imports the relay's OAuth data into the production
+# OAUTH_KV namespace. KV scopes to the whole account only. D1 is left to the
+# deploy token (it holds D1 Write). Apply the day before the native T0: the
+# token expires 8 days after the apply, at the end of the 7-day warm period,
+# and this block is removed then (which revokes it).
+module "repowire_relay_native_kv_import" {
+  source        = "../modules/account-token"
+  account_id    = var.account_id
+  vault_id      = var.hermes_vault_id
+  name          = "repowire-relay-native-kv-import"
+  item_title    = "cloudflare-tf repowire-relay-native-kv-import"
+  rotation_days = 8
+  grace_days    = 0
+
+  policies = [
+    {
+      resources         = local.account_resource
+      permission_groups = [local.pg.workers_kv_storage_write]
+    },
+  ]
+}
+
 module "repowire_relay_r2" {
   source     = "../modules/account-token"
   account_id = var.account_id
