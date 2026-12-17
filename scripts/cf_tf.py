@@ -23,6 +23,12 @@ account-owned with Account API Tokens Write (Tokens Read and Account Settings
 Read also allowed) on this account only, and expire by 2027-06-30; the wrapper
 refuses it otherwise. T1 expires 2027-03-14, before the tokens it mints
 rotate (from 2027-03-11): replace T1 in early March, then apply (see CLAUDE.md).
+
+    uv run scripts/cf_tf.py <state-dir> cycle "<N to add, N to change, N to destroy>"
+
+cycle runs apply, answers yes only if the plan's counts equal the expected ones
+(otherwise no, exit 1), then re-plans and fails unless it shows No changes. One
+1Password read for the whole cycle, and no plan file on disk.
 CF_TF_MINTER_REF=<op ref> replaces T1 for the credentials state, for any command
 (break-glass only). The token reaches the provider only as CLOUDFLARE_API_TOKEN
 in the process env, never in config or state.
@@ -32,6 +38,7 @@ import asyncio
 import json
 import os
 import shutil
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -52,6 +59,7 @@ T2_REF = "op://Hermes/cloudflare-tf terraform-cf-resources/password"
 ACCOUNT_ID = "44de3741e899093fa63d8486dd17bf6d"
 MIN_DAYS_LEFT = 7
 NO_CF_TOKEN = {"init", "validate", "fmt", "version", "providers"}
+APPLY_PROMPT = "Enter a value:"
 
 
 def token_ref(state_dir: Path) -> str:
@@ -152,6 +160,66 @@ async def resolve(refs: list[str]) -> list[str]:
     return [await op.secrets.resolve(r) for r in refs]
 
 
+def cycle(terraform: str, state_dir: Path, expect: str, env: dict) -> int:
+    """apply (yes only if the plan counts equal expect), then a re-plan that must be clean."""
+    chdir = f"-chdir={state_dir}"
+    proc = subprocess.Popen(
+        [terraform, chdir, "apply", "-no-color"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        env=env,
+    )
+    assert proc.stdin and proc.stdout
+    out, counts = "", None
+    while ch := proc.stdout.read(1):
+        out += ch
+        sys.stdout.write(ch)
+        if ch == "\n":
+            line = out.rstrip("\n").rsplit("\n", 1)[-1]
+            if line.startswith("Plan: "):
+                counts = line.removeprefix("Plan: ").rstrip(".")
+            elif line.startswith("No changes."):
+                counts = "no changes"
+        elif out.endswith(APPLY_PROMPT):
+            ok = counts == expect
+            proc.stdin.write("yes\n" if ok else "no\n")
+            proc.stdin.flush()
+            if not ok:
+                print(
+                    f"\ncf_tf: plan is {counts!r}, expected {expect!r}; declined",
+                    file=sys.stderr,
+                )
+    if proc.wait() != 0 or counts != expect:
+        return proc.returncode or 1
+    if counts == "no changes":
+        return 0
+    replan = subprocess.run(
+        [
+            terraform,
+            chdir,
+            "plan",
+            "-no-color",
+            "-input=false",
+            "-lock=false",
+            "-detailed-exitcode",
+        ],
+        check=False,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    print(
+        "cf_tf: re-plan "
+        + ("No changes" if replan.returncode == 0 else f"exit {replan.returncode}"),
+        file=sys.stderr,
+    )
+    if replan.returncode != 0:
+        print(replan.stdout[-4000:] + replan.stderr[-2000:])
+    return replan.returncode
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit(__doc__)
@@ -179,6 +247,10 @@ def main() -> None:
         env.pop("CLOUDFLARE_API_TOKEN", None)
 
     terraform = shutil.which("terraform") or sys.exit("terraform not on PATH")
+    if tf_args[0] == "cycle":
+        if len(tf_args) != 2:
+            sys.exit('cycle takes one argument: "N to add, N to change, N to destroy"')
+        sys.exit(cycle(terraform, state_dir, tf_args[1], env))
     os.execve(terraform, ["terraform", f"-chdir={state_dir}", *tf_args], env)
 
 
