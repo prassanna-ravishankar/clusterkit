@@ -1,8 +1,9 @@
 # Worker routes on webwhen.ai, from the "Cutover route map" in the torale
 # Cloudflare-native plan (vault projects/torale/torale-cloudflare-native-plan.md).
 # Staging only: these restore staging.webwhen.ai and api-staging.webwhen.ai,
-# which GKE staging served (0 replicas, 503) until these routes. Prod patterns
-# are added at cutover, with Prass's OK.
+# which GKE staging served (0 replicas, 503) until these routes.
+# Prod patterns (webwhen.ai, api.webwhen.ai) need Prass's OK at cutover, even
+# though T2 can write routes anywhere on the webwhen.ai zone.
 # The most specific pattern wins, so the path routes beat the host catchall.
 # Path patterns end in * so URLs with a query string still match.
 # The DNS records are proxied A records written by ExternalDNS (upsert-only),
