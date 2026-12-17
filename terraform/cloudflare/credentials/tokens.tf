@@ -186,6 +186,33 @@ module "repowire_relay_native_t0" {
   ]
 }
 
+# Native relay production deploy (repowire relay-native, wrangler --env
+# production): the Worker, its D1 migrations, and the OAUTH_KV binding.
+# Account-scoped (D1 and KV scope to the whole account only); no billing,
+# member, token or registrar scopes. Expires 30 days after the apply
+# (grace 0): the next credentials apply after that mints a replacement, so
+# remove or re-scope it before then.
+module "repowire_relay_native_deploy" {
+  source        = "../modules/account-token"
+  account_id    = var.account_id
+  vault_id      = var.hermes_vault_id
+  name          = "repowire-relay-native-deploy"
+  item_title    = "cloudflare-tf repowire-relay-native-deploy"
+  rotation_days = 30
+  grace_days    = 0
+
+  policies = [
+    {
+      resources = local.account_resource
+      permission_groups = [
+        local.pg.workers_scripts_write,
+        local.pg.d1_write,
+        local.pg.workers_kv_storage_read,
+      ]
+    },
+  ]
+}
+
 module "repowire_relay_r2" {
   source     = "../modules/account-token"
   account_id = var.account_id
