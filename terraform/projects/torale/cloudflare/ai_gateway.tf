@@ -24,7 +24,7 @@ resource "cloudflare_ai_gateway" "webwhen_dev" {
     rules = [
       {
         limit_type = "cost" # USD, as the gateway prices the request
-        limit      = 5
+        limit      = 10     # Prass, 2026-12-17 (was 5)
         # One week, assuming seconds. The unit is undocumented (provider, SDKs and
         # API reference say only "integer >= 0"). Read it back from the API after apply.
         window    = 604800
@@ -40,8 +40,8 @@ resource "cloudflare_ai_gateway" "webwhen_dev" {
 }
 
 # Production gateway for the Workers rewrite (Phase 7 traffic). Authenticated,
-# so nothing can call it until an AI Gateway Run token exists. No spend limit
-# yet: Prass sets the amount before any prod traffic.
+# so nothing can call it until an AI Gateway Run token exists. Spend limit set
+# by Prass (2026-12-17): $20 a week.
 resource "cloudflare_ai_gateway" "webwhen" {
   account_id = var.account_id
   id         = "webwhen"
@@ -57,6 +57,19 @@ resource "cloudflare_ai_gateway" "webwhen" {
 
   rate_limiting_interval = 0
   rate_limiting_limit    = 0
+
+  spend_limits = {
+    enabled = true
+    rules = [
+      {
+        limit_type = "cost"
+        limit      = 20
+        window     = 604800 # one week, as on webwhen-dev (read back after #31's apply)
+        technique  = "fixed"
+        enabled    = true
+      },
+    ]
+  }
 
   lifecycle {
     prevent_destroy = true
