@@ -15,6 +15,7 @@ locals {
     r2_bucket_item_read         = "6a018a9f2fc74eb6b293b0c548f38b39"
     r2_bucket_item_write        = "2efd5506f9c8494dacb1fa10a3e7d5b6"
     d1_write                    = "09b2857d1c31407795e75e3fed8617a1"
+    email_sending_write         = "5df633d6b41c42bcaf5b4a62b9d14b64" # account scope
     workers_kv_storage_read     = "8b47d2786a534c08a1f94ee8f9f599ef"
     workers_kv_storage_write    = "f7f0eda5697f475c90846e879bab8666"
     queues_write                = "366f57075ffc42689627bcf8242a1b6d"
