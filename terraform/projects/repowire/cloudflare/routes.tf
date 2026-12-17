@@ -1,8 +1,11 @@
-# T0 of the relay cutover: relay.repowire.io/* is served by the Worker
-# repowire-relay (deployed by wrangler from the repowire repo, no routes in its
-# wrangler config). Merge and apply only at T0 with Prass's OK.
-# Rollback: revert this file and apply; traffic falls back to the GKE origin
-# while relay.repowire.io still points at the Gateway (see dns.tf in root).
+# Native switch: relay.repowire.io/* moves from the Go relay Worker
+# (repowire-relay, stage-1 T0, #17) to the native relay Worker
+# repowire-relay-native (repowire relay-native/wrangler.jsonc, env production,
+# deployed by wrangler with no routes in its config). Merge and apply only at
+# the native T0, after the native Worker is deployed and verified.
+# The script change is an in-place update of the route (only zone_id forces
+# replacement), so there is no moment without a route.
+# Rollback: set script back to "repowire-relay" and apply.
 # Needs the proxied relay.repowire.io record, owned by root Terraform after the
 # ExternalDNS handover (clusterkit #16).
 
@@ -15,5 +18,5 @@ variable "repowire_zone_id" {
 resource "cloudflare_workers_route" "relay" {
   zone_id = var.repowire_zone_id
   pattern = "relay.repowire.io/*"
-  script  = "repowire-relay"
+  script  = "repowire-relay-native"
 }
