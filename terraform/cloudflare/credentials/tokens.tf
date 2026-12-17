@@ -59,6 +59,27 @@ module "webwhen_dev_ai_gateway" {
   ]
 }
 
+# webwhen prod Worker: calls the prod AI Gateway (authenticated). Run is
+# account-scoped only, so it can call any gateway in the account (webwhen and
+# webwhen-dev, both BYOK and spend-limited). Expires 30 days after the apply
+# (grace 0): remove or re-scope before then.
+module "webwhen_ai_gateway" {
+  source        = "../modules/account-token"
+  account_id    = var.account_id
+  vault_id      = var.hermes_vault_id
+  name          = "webwhen-ai-gateway"
+  item_title    = "cloudflare-tf webwhen-ai-gateway"
+  rotation_days = 30
+  grace_days    = 0
+
+  policies = [
+    {
+      resources         = local.account_resource
+      permission_groups = [local.pg.ai_gateway_run]
+    },
+  ]
+}
+
 # Deploy tokens: replacements of the hand-minted tokens of 2026-12-11,
 # narrowed to what wrangler needs now that Terraform owns routes, Access and
 # buckets (no zone permissions beyond cache purge, no resource creation).
