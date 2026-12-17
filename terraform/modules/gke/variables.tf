@@ -51,3 +51,13 @@ variable "monitoring_components" {
   type        = list(string)
   default     = ["SYSTEM_COMPONENTS", "POD", "DEPLOYMENT"]
 }
+
+variable "maintenance_window" {
+  description = "Recurring maintenance window (RFC 3339 start/end of one occurrence, RRULE recurrence, UTC). null leaves GKE's default (any time)."
+  type = object({
+    start_time = string
+    end_time   = string
+    recurrence = string
+  })
+  default = null
+}

@@ -27,6 +27,15 @@ module "gke" {
   # Cost optimization for side project
   enable_workload_logging = true # Keep app logs for debugging
   monitoring_components   = ["SYSTEM_COMPONENTS", "POD"]
+
+  # Weekly, Wednesday 01:00-07:00 UTC: 6 h x 13 weeks = 78 h per 92 days.
+  # LB traffic is flat (2026-12-08 to 12-15, ~1.6k-6k requests an hour), so
+  # the choice is a quiet night mid-week, when someone is around the next day.
+  maintenance_window = {
+    start_time = "2026-12-23T01:00:00Z"
+    end_time   = "2026-12-23T07:00:00Z"
+    recurrence = "FREQ=WEEKLY;BYDAY=WE"
+  }
   # Note: Managed Prometheus cannot be disabled in Autopilot (auto-enabled)
 
   depends_on = [google_project_service.required_apis]
