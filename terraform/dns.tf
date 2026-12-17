@@ -122,20 +122,16 @@ module "dns_commonobligations" {
 }
 
 # repowire.io
-# relay.repowire.io moves to a Cloudflare Worker route. A Worker route only
-# matches a proxied record, so the record must outlive the GKE HTTPRoute and
-# ExternalDNS. Handover (no gap: the record is adopted in place, never
-# deleted or recreated):
-#   1. repowire chart: annotate HTTPRoute repowire-relay with
-#      external-dns.alpha.kubernetes.io/controller: clusterkit-terraform, so
-#      ExternalDNS (0.20, upsert-only) ignores it and stops sourcing the name.
-#   2. This apply: import the A record (content unchanged, the Gateway IP) and
-#      ExternalDNS's ownership TXT a-relay.repowire.io.
-#   3. Follow-up commit: delete the TXT resource below. The record is then
-#      unowned in ExternalDNS's registry, so even --policy=sync leaves it alone.
-#   4. At GKE retirement, before the static IP is released: content becomes
-#      192.0.2.1 (originless, in place, still proxied; the Worker serves all).
-# Apex and docs records stay with ExternalDNS.
+# relay.repowire.io is served by a Cloudflare Worker route (#17,
+# projects/repowire/cloudflare) since 2026-12-17. The GKE HTTPRoute and
+# Service stay only as the rollback until the native relay switch. A Worker
+# route only matches a proxied record, so Terraform owns this record (adopted
+# in place from ExternalDNS by #16; the HTTPRoute carries
+# external-dns.alpha.kubernetes.io/controller: clusterkit-terraform, so
+# ExternalDNS ignores it). Content stays the Gateway IP while GKE is the
+# rollback. At GKE retirement, before the static IP is released, it becomes
+# 192.0.2.1 (originless, in place, still proxied; the Worker serves all).
+# docs.repowire.io stays with ExternalDNS; the apex has no manager yet (#39).
 # Names are zone-relative: on import the v4 provider reads "relay", and an
 # FQDN here would force a replace (a delete + create gap).
 module "dns_repowire" {
@@ -147,13 +143,14 @@ module "dns_repowire" {
   ]
 }
 
+# #16's import blocks (applied 2026-12-17) are kept until the v5 move (#20).
 import {
   to = module.dns_repowire.cloudflare_record.records["relay"]
   id = "${local.cloudflare_zone_ids["repowire.io"]}/6cc2ba3df3a99995b986de3c20b94156"
 }
 
-# ExternalDNS ownership record for relay.repowire.io. Imported only to delete
-# it through Terraform in step 3; never edit it.
+# ExternalDNS ownership record for relay.repowire.io, imported by #16 only to
+# be deleted through Terraform (#21, after the native switch); never edit it.
 resource "cloudflare_record" "externaldns_owner_relay_repowire" {
   zone_id = local.cloudflare_zone_ids["repowire.io"]
   name    = "a-relay"
