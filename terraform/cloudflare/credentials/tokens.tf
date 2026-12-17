@@ -189,6 +189,31 @@ module "repowire_relay_native_deploy" {
   ]
 }
 
+# webwhen CI deploy (wrangler): Workers scripts with their DOs, Workflows, crons
+# and rate limits; D1 migrations; the OpenNext cache populate writes to R2.
+# Account-scoped, no zone permissions (routes and domains are Terraform-only).
+# Expires 30 days after the apply (grace 0): remove or re-scope before then.
+module "webwhen_deploy" {
+  source        = "../modules/account-token"
+  account_id    = var.account_id
+  vault_id      = var.hermes_vault_id
+  name          = "webwhen-deploy"
+  item_title    = "cloudflare-tf webwhen-deploy"
+  rotation_days = 30
+  grace_days    = 0
+
+  policies = [
+    {
+      resources = local.account_resource
+      permission_groups = [
+        local.pg.workers_scripts_write,
+        local.pg.d1_write,
+        local.pg.workers_r2_storage_write,
+      ]
+    },
+  ]
+}
+
 module "repowire_relay_r2" {
   source     = "../modules/account-token"
   account_id = var.account_id

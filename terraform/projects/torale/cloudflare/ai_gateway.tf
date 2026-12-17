@@ -39,9 +39,34 @@ resource "cloudflare_ai_gateway" "webwhen_dev" {
   }
 }
 
+# Production gateway for the Workers rewrite (Phase 7 traffic). Authenticated,
+# so nothing can call it until an AI Gateway Run token exists. No spend limit
+# yet: Prass sets the amount before any prod traffic.
+resource "cloudflare_ai_gateway" "webwhen" {
+  account_id = var.account_id
+  id         = "webwhen"
+
+  authentication = true
+  byok_only      = true
+
+  cache_ttl                  = 0
+  cache_invalidate_on_update = true
+  collect_logs               = true # the Worker sends cf-aig-collect-log-payload: false
+  log_management             = 100000
+  log_management_strategy    = "DELETE_OLDEST"
+
+  rate_limiting_interval = 0
+  rate_limiting_limit    = 0
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 output "ai_gateway" {
   description = "Gateway id for the webwhen worker and eval harness"
   value = {
-    dev_gateway_id = cloudflare_ai_gateway.webwhen_dev.id
+    dev_gateway_id  = cloudflare_ai_gateway.webwhen_dev.id
+    prod_gateway_id = cloudflare_ai_gateway.webwhen.id
   }
 }
