@@ -5,15 +5,13 @@
 
 # Look up zone IDs dynamically from domain names
 data "cloudflare_zones" "managed" {
-  filter {
-    name   = ""
-    status = "active"
-  }
+  status    = "active"
+  max_items = 100
 }
 
 locals {
   cloudflare_zone_ids = {
-    for zone in data.cloudflare_zones.managed.zones :
+    for zone in data.cloudflare_zones.managed.result :
     zone.name => zone.id
     if contains(var.cloudflare_domains, zone.name)
   }
@@ -132,8 +130,8 @@ module "dns_commonobligations" {
 # rollback. At GKE retirement, before the static IP is released, it becomes
 # 192.0.2.1 (originless, in place, still proxied; the Worker serves all).
 # docs.repowire.io stays with ExternalDNS; the apex has no manager yet (#39).
-# Names are zone-relative: on import the v4 provider reads "relay", and an
-# FQDN here would force a replace (a delete + create gap).
+# Names are zone-relative, as the v4 import read them; an FQDN here would
+# force a replace (a delete + create gap).
 module "dns_repowire" {
   source  = "./modules/cloudflare-dns"
   zone_id = local.cloudflare_zone_ids["repowire.io"]
@@ -141,12 +139,6 @@ module "dns_repowire" {
   records = [
     { key = "relay", name = "relay", content = "34.149.49.202", type = "A", proxied = true },
   ]
-}
-
-# #16's import block (applied 2026-12-17) is kept until the v5 move (#20).
-import {
-  to = module.dns_repowire.cloudflare_record.records["relay"]
-  id = "${local.cloudflare_zone_ids["repowire.io"]}/6cc2ba3df3a99995b986de3c20b94156"
 }
 
 # ExternalDNS's ownership TXT a-relay.repowire.io, adopted by #16, was deleted
