@@ -162,30 +162,6 @@ module "repowire_relay_deploy" {
   ]
 }
 
-# Native relay cutover: the T0 data move (D1 import into the production and
-# shadow databases, OAUTH_KV seeding) for the rehearsal and T0. Short-lived:
-# it expires 14 days after creation, and is removed from this file after the
-# warm period. D1 and KV permissions scope to the whole account only.
-module "repowire_relay_native_t0" {
-  source        = "../modules/account-token"
-  account_id    = var.account_id
-  vault_id      = var.hermes_vault_id
-  name          = "repowire-relay-native-t0"
-  item_title    = "cloudflare-tf repowire-relay-native-t0"
-  rotation_days = 14
-  grace_days    = 0
-
-  policies = [
-    {
-      resources = local.account_resource
-      permission_groups = [
-        local.pg.d1_write,
-        local.pg.workers_kv_storage_write,
-      ]
-    },
-  ]
-}
-
 # Native relay production deploy (repowire relay-native, wrangler --env
 # production): the Worker, its D1 migrations, and the OAUTH_KV binding.
 # Account-scoped (D1 and KV scope to the whole account only); no billing,
