@@ -1,7 +1,10 @@
-# Cloudflare DNS Records — non-gateway records only
+# Cloudflare DNS Records
 #
-# Gateway A records are managed by ExternalDNS (creates proxied records from HTTPRoutes).
-# This file manages: email (MX/DKIM/SPF), verification TXT, GitHub Pages, Cloudflare Pages.
+# Terraform owns: the 9 gateway apex A records (below), the www records of
+# agentstatuscodes.org and commonobligations.org, relay.repowire.io, and the
+# non-gateway records (email, verification, Pages). Every gateway A record here
+# takes the static IP from module.networking, so a new IP moves them all.
+# ExternalDNS owns the other gateway subdomains (from HTTPRoutes).
 
 # Look up zone IDs dynamically from domain names
 data "cloudflare_zones" "managed" {
@@ -40,7 +43,7 @@ module "dns_torale" {
 }
 
 # webwhen.ai (rebrand target for torale.ai)
-# Gateway A records (webwhen.ai, www, api, docs) are created by ExternalDNS via HTTPRoutes.
+# Gateway A records: the apex is cloudflare_dns_record.gateway_apex; www, api and docs are ExternalDNS's.
 # Google Workspace records will be added once that service is onboarded for webwhen.ai.
 module "dns_webwhen" {
   source  = "./modules/cloudflare-dns"
@@ -69,7 +72,7 @@ module "dns_a2aregistry" {
   records = [
     # Email Routing MX/DKIM records are managed by Cloudflare Email Routing — not Terraform.
     # Workers hello AAAA record is read-only — not Terraform.
-    # Gateway A records (a2aregistry.org, www.a2aregistry.org) managed by ExternalDNS via HTTPRoute.
+    # Gateway A records: the apex is cloudflare_dns_record.gateway_apex; www is ExternalDNS's.
 
     # Verification TXT records
     { key = "txt-google-verify", name = "a2aregistry.org", content = "google-site-verification=mEA3Y3qH_-_X9XAKFblpLkMBLS80K8k3R0ELczDZmRo", type = "TXT" },
@@ -98,24 +101,24 @@ module "dns_agentstatuscodes" {
   zone_id = local.cloudflare_zone_ids["agentstatuscodes.org"]
 
   records = [
-    { key = "www", name = "www.agentstatuscodes.org", content = "34.149.49.202", type = "A", proxied = true },
+    { key = "www", name = "www.agentstatuscodes.org", content = module.networking.static_ip_address, type = "A", proxied = true },
 
-    # Apex A record managed by ExternalDNS via HTTPRoute.
+    # Apex A record: cloudflare_dns_record.gateway_apex.
   ]
 }
 
 # commonobligations.org
 # The app chart serves the www → apex redirect at the shared Gateway. This
 # avoids requiring Cloudflare Rulesets permission from the DNS automation token.
-# The apex A record is owned by ExternalDNS from the app HTTPRoute.
+# The apex A record is cloudflare_dns_record.gateway_apex.
 module "dns_commonobligations" {
   source  = "./modules/cloudflare-dns"
   zone_id = local.cloudflare_zone_ids["commonobligations.org"]
 
   records = [
-    { key = "www", name = "www.commonobligations.org", content = "34.149.49.202", type = "A", proxied = true },
+    { key = "www", name = "www.commonobligations.org", content = module.networking.static_ip_address, type = "A", proxied = true },
 
-    # Apex A record managed by ExternalDNS via HTTPRoute.
+    # Apex A record: cloudflare_dns_record.gateway_apex.
   ]
 }
 
@@ -129,7 +132,7 @@ module "dns_commonobligations" {
 # ExternalDNS ignores it). Content stays the Gateway IP while GKE is the
 # rollback. At GKE retirement, before the static IP is released, it becomes
 # 192.0.2.1 (originless, in place, still proxied; the Worker serves all).
-# docs.repowire.io stays with ExternalDNS; the apex has no manager yet (#39).
+# docs.repowire.io stays with ExternalDNS; the apex is cloudflare_dns_record.gateway_apex.
 # Names are zone-relative, as the v4 import read them; an FQDN here would
 # force a replace (a delete + create gap).
 module "dns_repowire" {
@@ -137,7 +140,7 @@ module "dns_repowire" {
   zone_id = local.cloudflare_zone_ids["repowire.io"]
 
   records = [
-    { key = "relay", name = "relay", content = "34.149.49.202", type = "A", proxied = true },
+    { key = "relay", name = "relay", content = module.networking.static_ip_address, type = "A", proxied = true },
   ]
 }
 
@@ -148,3 +151,27 @@ module "dns_repowire" {
 # and bananagraph.com were imported and deleted here: their new-format name
 # "a-<apex>" falls outside the zone, which made ExternalDNS force-update the
 # apex A records on every sync. All gateway apexes now carry no ownership TXT.
+
+# Gateway apex A records (#39). ExternalDNS can't own an apex here: its
+# ownership TXT would be named a-<apex>, which is outside the zone. So
+# Terraform owns all nine, adopted in place (same content, proxied, ttl).
+# The app HTTPRoutes still list these hostnames; ExternalDNS (upsert-only)
+# leaves records it doesn't own alone.
+locals {
+  gateway_apex_domains = toset([
+    "a2aregistry.org", "agentdance.ai", "agentstatuscodes.org",
+    "bananagraph.com", "commonobligations.org", "freetheclit.com",
+    "repowire.io", "torale.ai", "webwhen.ai",
+  ])
+}
+
+resource "cloudflare_dns_record" "gateway_apex" {
+  for_each = local.gateway_apex_domains
+
+  zone_id = local.cloudflare_zone_ids[each.key]
+  name    = each.key
+  type    = "A"
+  content = module.networking.static_ip_address
+  proxied = true
+  ttl     = 1
+}
