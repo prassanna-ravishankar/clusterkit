@@ -50,6 +50,10 @@ module "dns_webwhen" {
   zone_id = local.cloudflare_zone_ids["webwhen.ai"]
 
   records = [
+    # mail.webwhen.ai (Email Sending subdomain, projects/torale/cloudflare): its 6
+    # records (3 bounce MX, SPF and DKIM on cf-bounce.mail, DMARC p=reject) are
+    # created and managed by Cloudflare when the subdomain is created. Not here.
+
     # Clerk authentication (webwhen.ai is now Clerk primary domain; instance id 7o0ix56d85sc)
     { name = "clerk", content = "frontend-api.clerk.services", type = "CNAME" },
     { name = "accounts", content = "accounts.clerk.services", type = "CNAME" },
