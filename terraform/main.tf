@@ -122,7 +122,6 @@ resource "google_compute_ssl_certificate" "origin_ca" {
   }
 }
 
-
 # Cloudflare zone security settings: HTTPS enforcement and TLS hardening.
 # Origin CA domains get Full (Strict) to validate the cert on Gateway; other
 # domains (e.g. Cloudflare Pages) get Full. Per-domain overrides (e.g. HTTP/3
@@ -148,14 +147,6 @@ resource "cloudflare_zone_setting" "zone" {
   zone_id    = each.value.zone_id
   setting_id = each.value.setting
   value      = each.value.value
-}
-
-# Adopt the live settings (phase 1 dropped the v4 override from state without
-# touching the zones). Safe to delete after the first v5 apply.
-import {
-  for_each = local.zone_settings
-  to       = cloudflare_zone_setting.zone[each.key]
-  id       = "${each.value.zone_id}/${each.value.setting}"
 }
 
 # Gateway API - Shared Gateway for all applications
