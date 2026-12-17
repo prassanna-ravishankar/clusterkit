@@ -143,26 +143,14 @@ module "dns_repowire" {
   ]
 }
 
-# #16's import blocks (applied 2026-12-17) are kept until the v5 move (#20).
+# #16's import block (applied 2026-12-17) is kept until the v5 move (#20).
 import {
   to = module.dns_repowire.cloudflare_record.records["relay"]
   id = "${local.cloudflare_zone_ids["repowire.io"]}/6cc2ba3df3a99995b986de3c20b94156"
 }
 
-# ExternalDNS ownership record for relay.repowire.io, imported by #16 only to
-# be deleted through Terraform (#21, after the native switch); never edit it.
-resource "cloudflare_record" "externaldns_owner_relay_repowire" {
-  zone_id = local.cloudflare_zone_ids["repowire.io"]
-  name    = "a-relay"
-  type    = "TXT"
-  content = "\"heritage=external-dns,external-dns/owner=clusterkit,external-dns/resource=httproute/clusterkit/repowire-relay\""
-  ttl     = 1
-}
-
-import {
-  to = cloudflare_record.externaldns_owner_relay_repowire
-  id = "${local.cloudflare_zone_ids["repowire.io"]}/60eddcafc29ed61217f115ee860cdb78"
-}
+# ExternalDNS's ownership TXT a-relay.repowire.io, adopted by #16, was deleted
+# here (#21) after the native switch.
 
 # The stale pre-v0.12 ExternalDNS apex ownership TXT records for repowire.io
 # and bananagraph.com were imported and deleted here: their new-format name
