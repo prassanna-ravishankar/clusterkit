@@ -1,6 +1,6 @@
 # Worker routes on webwhen.ai, from the "Cutover route map" in the torale
 # Cloudflare-native plan (vault projects/torale/torale-cloudflare-native-plan.md).
-# Apply production routes only after the frozen import and rollback gates pass.
+# Apply the fence first. Switch to the application only after import and verification.
 # The most specific pattern wins, so the path routes beat the host catchall.
 # Path patterns end in * so URLs with a query string still match.
 # The DNS records are proxied A records written by ExternalDNS (upsert-only),
@@ -35,10 +35,9 @@ locals {
   }
 }
 
-variable "webwhen_maintenance" {
-  description = "Temporarily serve maintenance responses on both production hosts during a fenced transfer."
-  type        = bool
-  default     = false
+locals {
+  # Change in a separate commit after the frozen import and private checks.
+  webwhen_maintenance = true
 }
 
 resource "cloudflare_workers_route" "webwhen_production" {
@@ -46,5 +45,5 @@ resource "cloudflare_workers_route" "webwhen_production" {
 
   zone_id = var.webwhen_zone_id
   pattern = each.key
-  script  = var.webwhen_maintenance ? "webwhen-fence" : each.value
+  script  = local.webwhen_maintenance ? "webwhen-fence" : each.value
 }
