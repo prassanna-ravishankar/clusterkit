@@ -35,10 +35,16 @@ locals {
   }
 }
 
+variable "webwhen_maintenance" {
+  description = "Temporarily serve maintenance responses on both production hosts during a fenced transfer."
+  type        = bool
+  default     = false
+}
+
 resource "cloudflare_workers_route" "webwhen_production" {
   for_each = local.webwhen_production_routes
 
   zone_id = var.webwhen_zone_id
   pattern = each.key
-  script  = each.value
+  script  = var.webwhen_maintenance ? "webwhen-fence" : each.value
 }
