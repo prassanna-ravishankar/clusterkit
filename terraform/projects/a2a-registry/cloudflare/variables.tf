@@ -6,7 +6,7 @@ variable "account_id" {
 
 # Names proposed by clusterkit; the a2a lane confirms before apply.
 variable "d1_name" {
-  description = "D1 database. One database: the shadow is loaded by the ETL and becomes production at cutover"
+  description = "D1 public-listing shadow database"
   type        = string
   default     = "a2a-registry"
 }

@@ -10,6 +10,19 @@ resource "cloudflare_d1_database" "registry" {
   }
 }
 
+# Keep private moderation data out of the public-listing shadow. Bind this
+# database only to the production candidate after its import is verified.
+resource "cloudflare_d1_database" "private_registry" {
+  account_id            = var.account_id
+  name                  = "a2a-registry-private"
+  primary_location_hint = var.d1_location_hint
+  read_replication      = { mode = "disabled" }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 resource "cloudflare_queue" "health" {
   account_id = var.account_id
   queue_name = var.health_queue_name
