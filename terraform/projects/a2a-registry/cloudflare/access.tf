@@ -33,3 +33,9 @@ output "admin_audience" {
   description = "Set ACCESS_AUD on the protected administration Worker."
   value       = cloudflare_zero_trust_access_application.registry_admin.aud
 }
+
+resource "cloudflare_workers_route" "registry_admin" {
+  zone_id = "9dbe037cf8e69ded608e718dd47c4d95"
+  pattern = "admin.a2aregistry.org/*"
+  script  = "a2a-registry-admin"
+}
