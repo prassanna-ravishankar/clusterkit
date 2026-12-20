@@ -68,7 +68,7 @@ module "dns_webwhen" {
   ]
 }
 
-# a2aregistry.org (gateway records managed by ExternalDNS, only verification TXT here)
+# a2aregistry.org (gateway records managed separately)
 module "dns_a2aregistry" {
   source  = "./modules/cloudflare-dns"
   zone_id = local.cloudflare_zone_ids["a2aregistry.org"]
@@ -77,6 +77,9 @@ module "dns_a2aregistry" {
     # Email Routing MX/DKIM records are managed by Cloudflare Email Routing — not Terraform.
     # Workers hello AAAA record is read-only — not Terraform.
     # Gateway A records: the apex is cloudflare_dns_record.gateway_apex; www is ExternalDNS's.
+
+    # Originless admin hostname. Access and the Worker route are in the registry state.
+    { key = "admin-worker", name = "admin.a2aregistry.org", content = "192.0.2.1", type = "A", proxied = true },
 
     # Verification TXT records
     { key = "txt-google-verify", name = "a2aregistry.org", content = "google-site-verification=mEA3Y3qH_-_X9XAKFblpLkMBLS80K8k3R0ELczDZmRo", type = "TXT" },
