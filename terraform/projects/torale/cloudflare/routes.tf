@@ -36,8 +36,8 @@ locals {
 }
 
 locals {
-  # Change in a separate commit after the frozen import and private checks.
-  webwhen_maintenance = true
+  # Set true on all five routes before any rollback or frozen transfer.
+  webwhen_maintenance = false
 }
 
 resource "cloudflare_workers_route" "webwhen_production" {
