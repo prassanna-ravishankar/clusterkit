@@ -2,6 +2,7 @@
 # token (T1) holds only API Tokens and Account Settings, so it cannot look up
 # zones, and permission group IDs are stable. Taken from
 # GET /accounts/{id}/tokens/permission_groups and GET /zones on 2026-12-11.
+# D1 Read from https://github.com/cloudflare/cloudflare-docs/issues/35560#issuecomment-7146110508
 
 locals {
   pg = {
@@ -14,6 +15,7 @@ locals {
     workers_r2_storage_write    = "bf7481a1826f439697cb59a20b22293e"
     r2_bucket_item_read         = "6a018a9f2fc74eb6b293b0c548f38b39"
     r2_bucket_item_write        = "2efd5506f9c8494dacb1fa10a3e7d5b6"
+    d1_read                     = "192192df92ee43ac90f2aeeffce67e35"
     d1_write                    = "09b2857d1c31407795e75e3fed8617a1"
     email_sending_write         = "5df633d6b41c42bcaf5b4a62b9d14b64" # account scope
     workers_kv_storage_read     = "8b47d2786a534c08a1f94ee8f9f599ef"
