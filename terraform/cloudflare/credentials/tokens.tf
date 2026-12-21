@@ -84,6 +84,20 @@ module "webwhen_ai_gateway" {
   ]
 }
 
+# A2A operator. D1 Read is account-wide, including databases outside A2A.
+module "a2a_registry_d1_read" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "a2a-registry-d1-read"
+  item_title = "cloudflare-tf a2a-registry-d1-read"
+
+  policies = [{
+    resources         = local.account_resource
+    permission_groups = [local.pg.d1_read]
+  }]
+}
+
 # Deploy tokens: replacements of the hand-minted tokens of 2026-12-11,
 # narrowed to what wrangler needs now that Terraform owns routes, Access and
 # buckets (no zone permissions beyond cache purge, no resource creation).
