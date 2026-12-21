@@ -47,3 +47,11 @@ resource "cloudflare_workers_route" "webwhen_production" {
   pattern = each.key
   script  = local.webwhen_maintenance ? "webwhen-fence" : each.value
 }
+
+# Separate from the application fence. Docs are static and use no app data.
+# Keep the existing proxied DNS record and Gateway fallback during recovery.
+resource "cloudflare_workers_route" "webwhen_docs" {
+  zone_id = var.webwhen_zone_id
+  pattern = "docs.webwhen.ai/*"
+  script  = "webwhen-docs"
+}
