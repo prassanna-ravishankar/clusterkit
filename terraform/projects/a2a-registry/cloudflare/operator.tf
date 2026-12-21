@@ -45,3 +45,11 @@ output "operator_credentials" {
     client_secret = cloudflare_zero_trust_access_service_token.registry_operator.client_secret
   }
 }
+
+# A more specific path than the owner-only triage reader. Access must also
+# issue a distinct service assertion before this Worker accepts any request.
+resource "cloudflare_workers_route" "registry_operator" {
+  zone_id = cloudflare_workers_route.registry_admin.zone_id
+  pattern = "admin.a2aregistry.org/ops/*"
+  script  = "a2a-registry-operator"
+}
