@@ -20,3 +20,17 @@ resource "cloudflare_workers_route" "relay" {
   pattern = "relay.repowire.io/*"
   script  = "repowire-relay-native"
 }
+
+# Assets-only Workers published by Repowire. The apex and docs have no
+# wildcard subdomains so the relay stays on its own Worker.
+resource "cloudflare_workers_route" "web" {
+  zone_id = var.repowire_zone_id
+  pattern = "repowire.io/*"
+  script  = "repowire-web"
+}
+
+resource "cloudflare_workers_route" "docs" {
+  zone_id = var.repowire_zone_id
+  pattern = "docs.repowire.io/*"
+  script  = "repowire-docs"
+}

@@ -120,8 +120,8 @@ resource "google_compute_ssl_certificate" "origin_ca" {
 # off for SSE) via var.cloudflare_domain_settings. One resource per
 # (zone, setting): provider v5 replaced cloudflare_zone_settings_override.
 locals {
-  # Preserve Full (Strict) even after moving the registry to Workers.
-  strict_tls_domains = setunion(toset(var.origin_ca_domains), toset(["a2aregistry.org"]))
+  # Preserve Full (Strict) even after moving these domains to Workers.
+  strict_tls_domains = setunion(toset(var.origin_ca_domains), toset(["a2aregistry.org", "repowire.io"]))
   zone_settings = merge([
     for domain, zone_id in local.cloudflare_zone_ids : {
       for setting, value in {

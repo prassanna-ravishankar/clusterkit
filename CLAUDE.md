@@ -40,9 +40,12 @@ clusterkit namespace (Gateway + all HTTPRoutes)
 ├── HTTPRoute (api.torale.ai) → Service (torale/torale-api)
 ├── HTTPRoute (docs.torale.ai) → Service (torale/torale-docs)
 ├── HTTPRoute (staging.torale.ai) → Service (torale-staging/torale-frontend)
-├── HTTPRoute (bananagraph.com) → Service (bananagraph/bananagraph-service)
-├── HTTPRoute (repowire.io) → Service (repowire/repowire-service)
-└── HTTPRoute (relay.repowire.io) → Service (repowire/repowire-relay)
+└── HTTPRoute (bananagraph.com) → Service (bananagraph/bananagraph-service)
+
+Cloudflare Workers (terraform/projects/repowire/cloudflare)
+├── repowire.io → repowire-web
+├── docs.repowire.io → repowire-docs
+└── relay.repowire.io → repowire-relay-native
 ```
 
 **Benefits:**
@@ -329,7 +332,7 @@ See `docs/maintenance.md#troubleshooting` for comprehensive guide.
 - **Gateway:** clusterkit-gateway (namespace: clusterkit, IP: 34.149.49.202)
 - **SSL:** Cloudflare Origin CA wildcard certs (Full Strict mode)
 - **HTTPRoutes:** All routes in `clusterkit` namespace with cross-namespace service refs
-- **App Namespaces:** torale, torale-staging, bananagraph, repowire
+- **App Namespaces:** torale, torale-staging, bananagraph
 - **Database:** Cloud SQL PostgreSQL (db-f1-micro, PITR disabled) — shared by torale, bananagraph
 - **DNS split:** ExternalDNS owns gateway A records (proxied), Terraform owns email/verification/Pages
 - **Terraform State:** GCS remote backend (`gs://tf-state-baldmaninc/clusterkit/`) with versioning and locking

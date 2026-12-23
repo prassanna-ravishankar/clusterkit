@@ -115,7 +115,8 @@ No infrastructure changes needed — wildcard Origin CA certs cover all subdomai
 Cloudflare Origin CA wildcard certificates per domain, generated automatically by Terraform:
 - `torale.ai` + `*.torale.ai`
 - `bananagraph.com` + `*.bananagraph.com`
-- `repowire.io` + `*.repowire.io`
+
+Repowire uses proxied Worker routes and retains Full (Strict) without a Gateway certificate.
 
 SSL mode: **Full (Strict)** per zone — Cloudflare validates the Origin CA cert on the Gateway.
 

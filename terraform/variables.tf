@@ -95,7 +95,7 @@ variable "cloudsql_users" {
 variable "app_namespaces" {
   description = "Kubernetes namespaces that need ReferenceGrants for cross-namespace Gateway routing"
   type        = list(string)
-  default     = ["torale", "torale-staging", "bananagraph", "repowire", "agentdance", "pulse", "clitcoin", "agent-status-codes", "common-obligations"]
+  default     = ["torale", "torale-staging", "bananagraph", "agentdance", "pulse", "clitcoin", "agent-status-codes", "common-obligations"]
 }
 
 # Workload Identity bindings for Cloud SQL proxy access
@@ -129,7 +129,6 @@ variable "github_deploy_repos" {
   default = {
     agentdance  = { repo = "agentdance" }
     torale      = { repo = "webwhen" }
-    repowire    = { repo = "repowire" }
     bananagraph = { repo = "bananagraph" }
     pulse       = { repo = "pulse" }
     clitcoin    = { repo = "clitcoin" }
@@ -150,7 +149,7 @@ variable "cloudflare_domain_settings" {
 variable "origin_ca_domains" {
   description = "Domains to generate Cloudflare Origin CA wildcard certs for"
   type        = list(string)
-  default     = ["torale.ai", "bananagraph.com", "repowire.io", "agentdance.ai", "webwhen.ai", "freetheclit.com", "agentstatuscodes.org", "commonobligations.org"]
+  default     = ["torale.ai", "bananagraph.com", "agentdance.ai", "webwhen.ai", "freetheclit.com", "agentstatuscodes.org", "commonobligations.org"]
 }
 
 # All Cloudflare-managed domains (superset of origin_ca_domains — includes dns.tf-only domains)

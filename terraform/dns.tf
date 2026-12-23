@@ -1,7 +1,7 @@
 # Cloudflare DNS Records
 #
-# Terraform owns: the 8 gateway apex A records (below), the www records of
-# agentstatuscodes.org and commonobligations.org, relay.repowire.io, and the
+# Terraform owns: the 7 gateway apex A records (below), the www records of
+# agentstatuscodes.org and commonobligations.org, Worker hostnames, and the
 # non-gateway records (email, verification, Pages). Every gateway A record here
 # takes the static IP from module.networking, so a new IP moves them all.
 # ExternalDNS owns the other gateway subdomains (from HTTPRoutes).
@@ -135,25 +135,26 @@ module "dns_commonobligations" {
   ]
 }
 
-# repowire.io
-# relay.repowire.io is served by a Cloudflare Worker route (#17,
-# projects/repowire/cloudflare) since 2026-12-17. The GKE HTTPRoute and
-# Service stay only as the rollback until the native relay switch. A Worker
-# route only matches a proxied record, so Terraform owns this record (adopted
-# in place from ExternalDNS by #16; the HTTPRoute carries
-# external-dns.alpha.kubernetes.io/controller: clusterkit-terraform, so
-# ExternalDNS ignores it). Content stays the Gateway IP while GKE is the
-# rollback. At GKE retirement, before the static IP is released, it becomes
-# 192.0.2.1 (originless, in place, still proxied; the Worker serves all).
-# docs.repowire.io stays with ExternalDNS; the apex is cloudflare_dns_record.gateway_apex.
-# Names are zone-relative, as the v4 import read them; an FQDN here would
-# force a replace (a delete + create gap).
+# Repowire Workers own all three hosts. Keep proxied records and the
+# original relative name of relay to avoid replacing live DNS.
+moved {
+  from = cloudflare_dns_record.gateway_apex["repowire.io"]
+  to   = module.dns_repowire.cloudflare_dns_record.records["apex-worker"]
+}
+
+import {
+  to = module.dns_repowire.cloudflare_dns_record.records["docs-worker"]
+  id = "6e404d07f03aa873cbdeb88ad125ae51/0b86d65c757267ff40d8dab8dbbfb21b"
+}
+
 module "dns_repowire" {
   source  = "./modules/cloudflare-dns"
   zone_id = local.cloudflare_zone_ids["repowire.io"]
 
   records = [
-    { key = "relay", name = "relay", content = module.networking.static_ip_address, type = "A", proxied = true },
+    { key = "apex-worker", name = "repowire.io", content = "192.0.2.1", type = "A", proxied = true },
+    { key = "docs-worker", name = "docs.repowire.io", content = "192.0.2.1", type = "A", proxied = true },
+    { key = "relay", name = "relay", content = "192.0.2.1", type = "A", proxied = true },
   ]
 }
 
@@ -167,14 +168,14 @@ module "dns_repowire" {
 
 # Gateway apex A records (#39). ExternalDNS can't own an apex here: its
 # ownership TXT would be named a-<apex>, which is outside the zone. So
-# Terraform owns all eight, adopted in place (same content, proxied, ttl).
+# Terraform owns all seven, adopted in place (same content, proxied, ttl).
 # The app HTTPRoutes still list these hostnames; ExternalDNS (upsert-only)
 # leaves records it doesn't own alone.
 locals {
   gateway_apex_domains = toset([
     "agentdance.ai", "agentstatuscodes.org",
     "bananagraph.com", "commonobligations.org", "freetheclit.com",
-    "repowire.io", "torale.ai", "webwhen.ai",
+    "torale.ai", "webwhen.ai",
   ])
 }
 
