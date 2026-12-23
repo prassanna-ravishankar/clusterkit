@@ -14,7 +14,7 @@ environment         = "dev"
 deletion_protection = true
 
 # Domains (Origin CA cert domains get Full Strict SSL on Cloudflare)
-origin_ca_domains  = ["torale.ai", "bananagraph.com", "a2aregistry.org", "repowire.io"]
+origin_ca_domains  = ["torale.ai", "bananagraph.com", "repowire.io"]
 cloudflare_domains = ["torale.ai", "bananagraph.com", "a2aregistry.org", "repowire.io", "feedforward.space"]
 
 # Cloud SQL

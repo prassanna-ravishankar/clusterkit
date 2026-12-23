@@ -64,14 +64,6 @@ module "logging" {
   exclude_gke_noise     = true
   info_log_sample_rate  = 0.1 # Keep only 10% of INFO logs
 
-  # Kept in full: a2a-registry review decisions and rate-limit lines (used to
-  # measure the review backlog and limits; first set live, codified here).
-  info_sample_exempt = [
-    trimspace(<<-EOT
-      resource.labels.namespace_name="a2aregistry" AND (jsonPayload.event=("card_review" OR "card_review_deferred") OR textPayload=~"\] rate_limited\s")
-    EOT
-    ),
-  ]
   health_check_patterns = ["/health", "/healthz", "/ready", "GET /health"]
 
   custom_exclusions = {
@@ -128,10 +120,12 @@ resource "google_compute_ssl_certificate" "origin_ca" {
 # off for SSE) via var.cloudflare_domain_settings. One resource per
 # (zone, setting): provider v5 replaced cloudflare_zone_settings_override.
 locals {
+  # Preserve Full (Strict) even after moving the registry to Workers.
+  strict_tls_domains = setunion(toset(var.origin_ca_domains), toset(["a2aregistry.org"]))
   zone_settings = merge([
     for domain, zone_id in local.cloudflare_zone_ids : {
       for setting, value in {
-        ssl              = contains(var.origin_ca_domains, domain) ? "strict" : "full"
+        ssl              = contains(local.strict_tls_domains, domain) ? "strict" : "full"
         always_use_https = "on"
         min_tls_version  = "1.2"
         tls_1_3          = "on"

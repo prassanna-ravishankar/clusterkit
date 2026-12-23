@@ -115,7 +115,6 @@ No infrastructure changes needed — wildcard Origin CA certs cover all subdomai
 Cloudflare Origin CA wildcard certificates per domain, generated automatically by Terraform:
 - `torale.ai` + `*.torale.ai`
 - `bananagraph.com` + `*.bananagraph.com`
-- `a2aregistry.org` + `*.a2aregistry.org`
 - `repowire.io` + `*.repowire.io`
 
 SSL mode: **Full (Strict)** per zone — Cloudflare validates the Origin CA cert on the Gateway.
@@ -483,3 +482,16 @@ dig +short torale.ai @1.1.1.1
   - Root: `clusterkit/root`
   - Torale: `clusterkit/projects/torale`
   - Bananagraph: `clusterkit/projects/bananagraph`
+
+### A2A Registry on Cloudflare
+
+The apex, www, hello and admin hosts use proxied, originless records owned by
+the root DNS configuration. Worker routes and Access are in the registry
+Cloudflare state. Keep TLS strict. The application has no Google origin.
+Removing a route will not restore service on Google.
+
+For the December 2026 transition, adopt the existing www and hello A records
+as `module.dns_a2aregistry.cloudflare_dns_record.records["www-worker"]` and
+`["hello-worker"]` before updating them. Detach the registry certificate
+from the shared Gateway and wait for Google to reconcile its HTTPS proxy
+before destroying the dedicated certificate. Preserve the other certificates.

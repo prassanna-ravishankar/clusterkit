@@ -41,7 +41,6 @@ clusterkit namespace (Gateway + all HTTPRoutes)
 ├── HTTPRoute (docs.torale.ai) → Service (torale/torale-docs)
 ├── HTTPRoute (staging.torale.ai) → Service (torale-staging/torale-frontend)
 ├── HTTPRoute (bananagraph.com) → Service (bananagraph/bananagraph-service)
-├── HTTPRoute (beta.a2aregistry.org) → Service (a2aregistry/a2aregistry-api)
 ├── HTTPRoute (repowire.io) → Service (repowire/repowire-service)
 └── HTTPRoute (relay.repowire.io) → Service (repowire/repowire-relay)
 ```
@@ -62,7 +61,7 @@ clusterkit namespace (Gateway + all HTTPRoutes)
 - Static IP (`clusterkit-ingress-ip`)
 - Non-gateway DNS records (`dns.tf`) — email, verification, GitHub Pages only
 - Shared Cloud SQL instance (`clusterkit-db`) and proxy service account
-- Workload Identity bindings for database access (torale, bananagraph, a2aregistry)
+- Workload Identity bindings for database access (torale, bananagraph)
 - Logging optimization (project-level, includes ExternalDNS INFO exclusion)
 
 **2. Project-Specific Terraform** (`terraform/projects/<project>/`):
@@ -330,8 +329,8 @@ See `docs/maintenance.md#troubleshooting` for comprehensive guide.
 - **Gateway:** clusterkit-gateway (namespace: clusterkit, IP: 34.149.49.202)
 - **SSL:** Cloudflare Origin CA wildcard certs (Full Strict mode)
 - **HTTPRoutes:** All routes in `clusterkit` namespace with cross-namespace service refs
-- **App Namespaces:** torale, torale-staging, bananagraph, a2aregistry, repowire
-- **Database:** Cloud SQL PostgreSQL (db-f1-micro, PITR disabled) — shared by torale, bananagraph, a2aregistry
+- **App Namespaces:** torale, torale-staging, bananagraph, repowire
+- **Database:** Cloud SQL PostgreSQL (db-f1-micro, PITR disabled) — shared by torale, bananagraph
 - **DNS split:** ExternalDNS owns gateway A records (proxied), Terraform owns email/verification/Pages
 - **Terraform State:** GCS remote backend (`gs://tf-state-baldmaninc/clusterkit/`) with versioning and locking
 - **Cost Savings:** £5/month saved by using single Gateway IP instead of 2 separate IPs

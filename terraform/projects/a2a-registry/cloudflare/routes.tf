@@ -1,6 +1,5 @@
-# The existing proxied DNS records and Gateway stay available for recovery.
-# Deploy the Workers fenced and verify the full private copy first. A route
-# removal after opening writes also requires data reconciliation.
+# The root handles proxied, originless records. Keep these Worker routes in place.
+# Recovery requires restoring the runtime and reconciling writes before routing traffic.
 locals {
   registry_routes = {
     "a2aregistry.org/*"       = "a2a-registry-site"

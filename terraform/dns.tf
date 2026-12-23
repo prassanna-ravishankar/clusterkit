@@ -1,6 +1,6 @@
 # Cloudflare DNS Records
 #
-# Terraform owns: the 9 gateway apex A records (below), the www records of
+# Terraform owns: the 8 gateway apex A records (below), the www records of
 # agentstatuscodes.org and commonobligations.org, relay.repowire.io, and the
 # non-gateway records (email, verification, Pages). Every gateway A record here
 # takes the static IP from module.networking, so a new IP moves them all.
@@ -68,17 +68,23 @@ module "dns_webwhen" {
   ]
 }
 
-# a2aregistry.org (gateway records managed separately)
+# Preserve the proxied apex in place as the Worker takes over from GKE.
+moved {
+  from = cloudflare_dns_record.gateway_apex["a2aregistry.org"]
+  to   = module.dns_a2aregistry.cloudflare_dns_record.records["apex-worker"]
+}
+
+# a2aregistry.org
 module "dns_a2aregistry" {
   source  = "./modules/cloudflare-dns"
   zone_id = local.cloudflare_zone_ids["a2aregistry.org"]
 
   records = [
     # Email Routing MX/DKIM records are managed by Cloudflare Email Routing — not Terraform.
-    # Workers hello AAAA record is read-only — not Terraform.
-    # Gateway A records: the apex is cloudflare_dns_record.gateway_apex; www is ExternalDNS's.
-
-    # Originless admin hostname. Access and the Worker route are in the registry state.
+    # Originless hostnames. The registry state owns Access and the Worker routes.
+    { key = "apex-worker", name = "a2aregistry.org", content = "192.0.2.1", type = "A", proxied = true },
+    { key = "www-worker", name = "www.a2aregistry.org", content = "192.0.2.1", type = "A", proxied = true },
+    { key = "hello-worker", name = "hello.a2aregistry.org", content = "192.0.2.1", type = "A", proxied = true },
     { key = "admin-worker", name = "admin.a2aregistry.org", content = "192.0.2.1", type = "A", proxied = true },
 
     # Verification TXT records
@@ -161,12 +167,12 @@ module "dns_repowire" {
 
 # Gateway apex A records (#39). ExternalDNS can't own an apex here: its
 # ownership TXT would be named a-<apex>, which is outside the zone. So
-# Terraform owns all nine, adopted in place (same content, proxied, ttl).
+# Terraform owns all eight, adopted in place (same content, proxied, ttl).
 # The app HTTPRoutes still list these hostnames; ExternalDNS (upsert-only)
 # leaves records it doesn't own alone.
 locals {
   gateway_apex_domains = toset([
-    "a2aregistry.org", "agentdance.ai", "agentstatuscodes.org",
+    "agentdance.ai", "agentstatuscodes.org",
     "bananagraph.com", "commonobligations.org", "freetheclit.com",
     "repowire.io", "torale.ai", "webwhen.ai",
   ])
