@@ -151,7 +151,7 @@ module "gateway" {
   gateway_namespace = "clusterkit"
   static_ip_name    = var.static_ip_name
 
-  ssl_certificate_names = [for cert in google_compute_ssl_certificate.origin_ca : cert.name]
+  ssl_certificate_names = [for zone, cert in google_compute_ssl_certificate.origin_ca : cert.name if zone != "repowire.io"]
 
   allowed_route_namespaces = var.app_namespaces
 
