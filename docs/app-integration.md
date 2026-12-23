@@ -71,7 +71,7 @@ spec:
 ### Before You Deploy
 
 1. **Confirm your domain has an Origin CA cert** in the Gateway
-   - Existing domains (torale.ai, bananagraph.com, repowire.io) already have wildcard certs
+   - Existing domains (torale.ai, bananagraph.com) already have wildcard certs
    - New domains: contact ClusterKit team to add domain to `origin_ca_domains` and run `terraform apply`
 
 ### Deploy Your App
