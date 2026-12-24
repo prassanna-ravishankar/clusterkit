@@ -292,3 +292,19 @@ module "webwhen_shadow_deploy" {
     },
   ]
 }
+
+# Used by the Repowire static-sites GitHub environment (main and v* tags).
+# Workers Scripts Write can change every Worker in the account, including
+# the relay. Refresh the environment secret immediately on rotation.
+module "repowire_sites_deploy" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "repowire-sites-deploy"
+  item_title = "cloudflare-tf repowire-sites-deploy"
+
+  policies = [{
+    resources         = local.account_resource
+    permission_groups = [local.pg.workers_scripts_write]
+  }]
+}
