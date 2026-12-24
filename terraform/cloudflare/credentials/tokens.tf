@@ -292,3 +292,19 @@ module "webwhen_shadow_deploy" {
     },
   ]
 }
+
+# Static assets only. GitHub environment static-sites in repowire is restricted
+# to main and v* tags. Refresh its CLOUDFLARE_API_TOKEN after each rotation.
+# Routes and DNS remain in Terraform. No relay deploy credentials in CI.
+module "repowire_sites_deploy" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "repowire-sites-deploy"
+  item_title = "cloudflare-tf repowire-sites-deploy"
+
+  policies = [{
+    resources         = local.account_resource
+    permission_groups = [local.pg.workers_scripts_write]
+  }]
+}
