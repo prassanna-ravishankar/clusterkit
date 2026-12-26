@@ -52,6 +52,16 @@ def report(api, dates):
         data = json.loads(response.content, parse_float=Decimal)
         if data.get("success") is not True or not isinstance(data.get("result"), list):
             sys.exit(f"{path} returned an invalid response")
+        # Only invoice history is deliberately limited to the latest page.
+        info = data.get("result_info") or {}
+        if path != "billing/history" and (
+            (info.get("total_pages") or 0) > 1
+            or (info.get("total_count") or 0) > len(data["result"])
+            or info.get("cursor")
+            or (info.get("cursors") or {}).get("after")
+            or "next" in response.links
+        ):
+            sys.exit(f"{path} returned partial data. Refusing to report a subtotal.")
         return data["result"]
 
     invoices = get("billing/history", per_page=50)

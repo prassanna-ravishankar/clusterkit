@@ -70,6 +70,22 @@ class BillingTest(unittest.TestCase):
         self.assertNotIn("private", json.dumps(output))
         self.assertEqual(output["metered_usage"][0]["metered"], "2")
 
+    def test_partial_usage_is_rejected(self):
+        def handle(request):
+            info = {"total_pages": 2} if request.url.path == "/billable-usage" else {}
+            return httpx.Response(
+                200, json={"success": True, "result": [row(3)], "result_info": info}
+            )
+
+        with (
+            httpx.Client(
+                base_url="https://example.invalid",
+                transport=httpx.MockTransport(handle),
+            ) as api,
+            self.assertRaisesRegex(SystemExit, "partial data"),
+        ):
+            report(api, {})
+
     def test_missing_data_is_not_zero(self):
         for status in (200, 403):
 
