@@ -6,6 +6,7 @@
 
 locals {
   pg = {
+    billing_read                = "7cf72faf220841aabcfdfab81c43c4f6"
     account_settings_read       = "c1fde68c7bcc44588cbb6ddbc16d6480"
     workers_scripts_write       = "e086da7e2179491d91ee5f35b3ca210a"
     pages_read                  = "e247aedd66bd41cc9193af0213416666"
