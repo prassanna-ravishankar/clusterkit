@@ -308,3 +308,17 @@ module "repowire_sites_deploy" {
     permission_groups = [local.pg.workers_scripts_write]
   }]
 }
+
+# Account-wide invoice and usage reporting. Keep separate from deploy and CI tokens.
+module "billing_read" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "billing-read"
+  item_title = "cloudflare-tf billing-read"
+
+  policies = [{
+    resources         = local.account_resource
+    permission_groups = [local.pg.billing_read]
+  }]
+}

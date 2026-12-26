@@ -1,10 +1,25 @@
 # ClusterKit
 
-**Simplified Kubernetes platform for personal projects on GKE Autopilot with Cloudflare.**
+Shared infrastructure for Cloudflare and Google Cloud.
 
-Automates setup of a GKE Autopilot cluster, shared Gateway API load balancer, Cloudflare Origin CA wildcard SSL, automatic DNS via ExternalDNS, and cost optimizations — all for ~£25-30/month.
+ClusterKit manages DNS, shared networking, Cloud SQL, GKE, account credentials and project resources such as D1, KV, R2, Queues, Access and Worker routes. The application repositories deploy Workers and manage their Durable Objects, bindings, schedules and runtime secrets. The Google architecture below covers the GKE side.
 
-## Architecture
+## Cloudflare billing
+
+With `OP_SERVICE_ACCOUNT_TOKEN` set for Hermes, run the read-only account report locally.
+
+```sh
+uv run scripts/cf_billing.py
+uv run scripts/cf_billing.py --from 2026-11-24 --to 2026-12-24
+```
+
+The report shows recent invoice balances, subscriptions and metered charges grouped by billing period and currency. Dates select usage only. Include the cycle start. The default response can span two periods. Check the exclusive end date for reporting lag.
+
+Use the invoice for the amount due. Usage can already be included in the invoice. The report sums daily BilledCost before rounding and omits zero-cost services. It cannot attribute charges to individual Workers or include bills from other providers. Keep output private.
+
+The account token has Billing Read only. The script resolves it from Hermes at runtime. Run offline tests with `uv run --with onepassword-sdk --with httpx python -m unittest discover -s scripts`.
+
+## GKE architecture
 
 ```
 ┌─────────────────┐
