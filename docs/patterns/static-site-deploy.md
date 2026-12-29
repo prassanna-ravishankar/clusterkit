@@ -1,6 +1,6 @@
 # Pattern: static-site deploy on shared gateway
 
-This is the canonical shape for deploying a static-content site (landing page, docs, off-chain metadata mount) onto the clusterkit shared `clusterkit-gateway`. Established by torale/webwhen, repeated by agentdance, repowire-relay, and clitcoin/freetheclit. Codified here so future sites copy from the template, not from memory.
+This is the canonical shape for deploying a static-content site (landing page, docs, off-chain metadata mount) onto the clusterkit shared `clusterkit-gateway`. Established by torale/webwhen, repeated by agentdance and clitcoin/freetheclit. Codified here so future sites copy from the template, not from memory.
 
 ## When this pattern fits
 
@@ -166,7 +166,7 @@ Living examples, with notes on what each one does well or poorly:
 - **torale / webwhen.ai** (`prassanna-ravishankar/torale`): the most mature; ships the noindex-soak + cutover-redirect pattern in the same chart via values flags. Read `helm/torale/templates/httproute.yaml` for the noindex + 301-redirect block — copy that if your site needs a soak window or a rebrand cutover. Multi-domain (legacy torale.ai + live webwhen.ai routes in one chart).
 - **agentdance / agentdance.ai** (`prassanna-ravishankar/agentdance`): instructive *counter-example*. Has `landing/{Dockerfile,nginx.conf,index.html,_headers}` but **no helm chart in the repo** — the live HTTPRoute was applied out-of-band. Don't do this; the chart belongs in the repo. Also the `nginx.conf` sets server-scope `add_header` without a location override, which works by luck (the single `location /` doesn't override) — fragile.
 - **bananagraph / bananagraph.com** (`prassanna-ravishankar/bananagraph`): NOT a static-site reference (multi-image, frontend + backend + Cloud SQL). Use as the **public-repo GHA reference**: `.github/workflows/production.yml` shows the WIF auth + GKE deploy shape if you ever wire one of these sites to GHA.
-- **repowire-relay**: not static, but lives on the same gateway. Mentioned only because its HTTPRoute was historically squatting `repowire.io` apex — a useful debugging story if a new static-landing chart for a `*.repowire.io` host finds the apex unexpectedly busy.
+- **repowire**: no longer on this gateway. The site, docs and relay run on Cloudflare Workers (`terraform/projects/repowire/cloudflare`). Its old relay HTTPRoute once claimed the `repowire.io` apex, so if a new chart finds its host unexpectedly busy, check the other HTTPRoutes for that hostname.
 
 ## Quick checklist for a new static site
 
