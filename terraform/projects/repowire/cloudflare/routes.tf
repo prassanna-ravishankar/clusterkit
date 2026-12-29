@@ -1,9 +1,8 @@
 # relay.repowire.io/* is served by the native relay Worker repowire-relay-native
 # (repowire relay-native/wrangler.jsonc, env production, deployed by wrangler
 # with no routes in its config) since the native switch on 2026-12-17 (#38).
-# The Go relay Worker it replaced (repowire-relay, #17) was left deployed but
-# held, answering 503. It is historical: its data stops at the switch, so do
-# not point this route back at it.
+# Both old Go Workers and their container apps were removed 2026-12-29.
+# Their R2 replicas are historical and have no current writes.
 # Needs the proxied relay.repowire.io record, owned by root Terraform (dns.tf).
 
 variable "repowire_zone_id" {

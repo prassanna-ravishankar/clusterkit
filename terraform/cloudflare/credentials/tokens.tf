@@ -130,8 +130,8 @@ module "a2a_registry_deploy" {
   ]
 }
 
-# Shadow deploys: the legacy Go relay shadow (hence Containers Write) and the
-# native shadow (Worker and D1 migrations). Still needed for the native shadow.
+# Native shadow Worker and D1 migrations. Containers Write is left over
+# from the retired Go shadow and can be removed at credential rotation.
 module "repowire_relay_shadow_deploy" {
   source     = "../modules/account-token"
   account_id = var.account_id
@@ -177,7 +177,7 @@ module "repowire_relay_shadow_r2" {
   ]
 }
 
-# Legacy Go relay production deploy (repowire-relay, the held container).
+# Legacy Go relay production deploy (repowire-relay, retired 2026-12-29).
 # Native production deploys use repowire_relay_native_deploy, but native
 # tooling still reads this item: the leak drill queries Workers Logs with it
 # (the native token has no Observability Read), and the native deploy script
