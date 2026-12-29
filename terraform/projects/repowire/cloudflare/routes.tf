@@ -1,13 +1,9 @@
-# Native switch: relay.repowire.io/* moves from the Go relay Worker
-# (repowire-relay, stage-1 T0, #17) to the native relay Worker
-# repowire-relay-native (repowire relay-native/wrangler.jsonc, env production,
-# deployed by wrangler with no routes in its config). Merge and apply only at
-# the native T0, after the native Worker is deployed and verified.
-# The script change is an in-place update of the route (only zone_id forces
-# replacement), so there is no moment without a route.
-# Rollback: set script back to "repowire-relay" and apply.
-# Needs the proxied relay.repowire.io record, owned by root Terraform after the
-# ExternalDNS handover (clusterkit #16).
+# relay.repowire.io/* is served by the native relay Worker repowire-relay-native
+# (repowire relay-native/wrangler.jsonc, env production, deployed by wrangler
+# with no routes in its config) since the native switch on 2026-12-17 (#38).
+# Both old Go Workers and their container apps were removed 2026-12-29.
+# Their R2 replicas are historical and have no current writes.
+# Needs the proxied relay.repowire.io record, owned by root Terraform (dns.tf).
 
 variable "repowire_zone_id" {
   description = "repowire.io zone"

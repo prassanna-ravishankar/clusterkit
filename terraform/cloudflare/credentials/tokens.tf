@@ -130,6 +130,8 @@ module "a2a_registry_deploy" {
   ]
 }
 
+# Native shadow Worker and D1 migrations. Containers Write is left over
+# from the retired Go shadow and can be removed at credential rotation.
 module "repowire_relay_shadow_deploy" {
   source     = "../modules/account-token"
   account_id = var.account_id
@@ -147,16 +149,15 @@ module "repowire_relay_shadow_deploy" {
         local.pg.workers_scripts_write,
         local.pg.account_settings_read,
         local.pg.d1_write, # native shadow: wrangler d1 migrations and the binding
-        # Workers R2 Storage Write dropped: Terraform owns the buckets, and the
-        # Worker has no R2 binding (Litestream uses the bucket-scoped S3 token).
+        # No Workers R2 Storage Write: Terraform owns the buckets, and neither
+        # shadow has an R2 binding (Litestream uses the bucket-scoped S3 token).
       ]
     },
   ]
 }
 
-# Relay Litestream: S3 credentials for one bucket (owned by
-# terraform/projects/repowire/cloudflare). Replaces the hand-minted
-# repowire-relay-shadow-r2 token, same permission groups and resource.
+# Legacy Go relay shadow, Litestream only: S3 credentials for one bucket (owned
+# by terraform/projects/repowire/cloudflare). The native relay does not use it.
 module "repowire_relay_shadow_r2" {
   source     = "../modules/account-token"
   account_id = var.account_id
@@ -176,8 +177,11 @@ module "repowire_relay_shadow_r2" {
   ]
 }
 
-# Relay production: deploy token (narrowed like the shadow's) and Litestream
-# S3 credentials for the production bucket only.
+# Legacy Go relay production deploy (repowire-relay, retired 2026-12-29).
+# Native production deploys use repowire_relay_native_deploy, but native
+# tooling still reads this item: the leak drill queries Workers Logs with it
+# (the native token has no Observability Read), and the native deploy script
+# reads its account_id field. Move both before removing it.
 module "repowire_relay_deploy" {
   source     = "../modules/account-token"
   account_id = var.account_id
@@ -194,15 +198,16 @@ module "repowire_relay_deploy" {
         local.pg.workers_tail_read,
         local.pg.workers_scripts_write,
         local.pg.account_settings_read,
-        local.pg.d1_write, # native production: wrangler d1 migrations and the binding
-        # Workers R2 Storage Write dropped, as for the shadow (no R2 binding).
+        local.pg.d1_write, # added for native before it had its own deploy token
+        # No Workers R2 Storage Write, as for the shadow (no R2 binding).
       ]
     },
   ]
 }
 
 # Native relay production deploy (repowire relay-native, wrangler --env
-# production): the Worker, its D1 migrations, and the OAUTH_KV binding.
+# production): the Worker, its D1 migrations, and the OAUTH_KV binding. Also
+# deploys the /d/ stub, repowire-relay-d-retired.
 # Account-scoped (D1 and KV scope to the whole account only); no billing,
 # member, token or registrar scopes. Expires 30 days after the apply
 # (grace 0): the next credentials apply after that mints a replacement, so
@@ -253,6 +258,8 @@ module "webwhen_deploy" {
   ]
 }
 
+# Legacy Go relay production, Litestream only: S3 credentials for the
+# repowire-relay bucket. The native relay does not use it.
 module "repowire_relay_r2" {
   source     = "../modules/account-token"
   account_id = var.account_id
