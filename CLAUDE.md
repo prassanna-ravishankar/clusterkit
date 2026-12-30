@@ -86,8 +86,8 @@ Both use the same GCP project (`baldmaninc`) but maintain separate Terraform sta
 
 ### DNS Record Ownership
 
-- **ExternalDNS**: All gateway A records (created from HTTPRoutes, proxied/orange cloud)
-- **Terraform** (`dns.tf`): Email (MX/DKIM/SPF), verification TXT, GitHub Pages, Cloudflare Pages
+- **Terraform** (`dns.tf`): every record, except the email ones Cloudflare creates itself. Hostnames served by Workers or edge redirects are proxied A records to `192.0.2.1`; add new ones to `local.edge_hosts`.
+- **ExternalDNS**: stopped. If it runs, it points 11 of those hostnames back at the Gateway IP.
 
 ### Terraform Module Structure
 

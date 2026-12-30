@@ -1,10 +1,9 @@
 # Cloudflare DNS Records
 #
-# Terraform owns: the 7 gateway apex A records (below), the www records of
-# agentstatuscodes.org and commonobligations.org, Worker hostnames, and the
-# non-gateway records (email, verification, Pages). Every gateway A record here
-# takes the static IP from module.networking, so a new IP moves them all.
-# ExternalDNS owns the other gateway subdomains (from HTTPRoutes).
+# Terraform owns every record except the email ones Cloudflare creates itself.
+# Hostnames served by Workers or edge redirects have no origin: they are proxied
+# A records to 192.0.2.1 (reserved, never routed), so a request that no Worker
+# route or redirect catches fails instead of reaching a stranger's server.
 
 # Look up zone IDs dynamically from domain names
 data "cloudflare_zones" "managed" {
@@ -43,7 +42,7 @@ module "dns_torale" {
 }
 
 # webwhen.ai (rebrand target for torale.ai)
-# Gateway A records: the apex is cloudflare_dns_record.gateway_apex; www, api and docs are ExternalDNS's.
+# Its web hostnames are in local.edge_hosts.
 # Google Workspace records will be added once that service is onboarded for webwhen.ai.
 module "dns_webwhen" {
   source  = "./modules/cloudflare-dns"
@@ -69,7 +68,7 @@ module "dns_webwhen" {
 }
 
 # bananagraph.com
-# The apex A record is cloudflare_dns_record.gateway_apex; www and api are ExternalDNS's.
+# Its web hostnames are in local.edge_hosts.
 module "dns_bananagraph" {
   source  = "./modules/cloudflare-dns"
   zone_id = local.cloudflare_zone_ids["bananagraph.com"]
@@ -121,36 +120,6 @@ module "dns_feedforward" {
   ]
 }
 
-# agentstatuscodes.org
-# www is an edge-only hostname: no HTTPRoute/pod backs it. The proxied A record
-# gives Cloudflare something to answer for, and the redirect in
-# projects/static-sites/cloudflare sends www → apex before it reaches an origin.
-module "dns_agentstatuscodes" {
-  source  = "./modules/cloudflare-dns"
-  zone_id = local.cloudflare_zone_ids["agentstatuscodes.org"]
-
-  records = [
-    { key = "www", name = "www.agentstatuscodes.org", content = module.networking.static_ip_address, type = "A", proxied = true },
-
-    # Apex A record: cloudflare_dns_record.gateway_apex.
-  ]
-}
-
-# commonobligations.org
-# www is edge-only, like agentstatuscodes.org above: the redirect lives in
-# projects/static-sites/cloudflare. The apex A record is
-# cloudflare_dns_record.gateway_apex.
-module "dns_commonobligations" {
-  source  = "./modules/cloudflare-dns"
-  zone_id = local.cloudflare_zone_ids["commonobligations.org"]
-
-  records = [
-    { key = "www", name = "www.commonobligations.org", content = module.networking.static_ip_address, type = "A", proxied = true },
-
-    # Apex A record: cloudflare_dns_record.gateway_apex.
-  ]
-}
-
 # Repowire Workers own all three hosts. Keep proxied records and the
 # original relative name of relay to avoid replacing live DNS.
 moved {
@@ -182,26 +151,62 @@ module "dns_repowire" {
 # "a-<apex>" falls outside the zone, which made ExternalDNS force-update the
 # apex A records on every sync. All gateway apexes now carry no ownership TXT.
 
-# Gateway apex A records (#39). ExternalDNS can't own an apex here: its
-# ownership TXT would be named a-<apex>, which is outside the zone. So
-# Terraform owns all seven, adopted in place (same content, proxied, ttl).
-# The app HTTPRoutes still list these hostnames; ExternalDNS (upsert-only)
-# leaves records it doesn't own alone.
+# Hostnames that left the GKE Gateway. Worker routes and redirects are in
+# projects/*/cloudflare.
 locals {
-  gateway_apex_domains = toset([
-    "agentdance.ai", "agentstatuscodes.org",
-    "bananagraph.com", "commonobligations.org", "freetheclit.com",
-    "torale.ai", "webwhen.ai",
+  edge_hosts = toset([
+    "agentdance.ai",
+    "agentstatuscodes.org", "www.agentstatuscodes.org",
+    "bananagraph.com", "api.bananagraph.com", "www.bananagraph.com",
+    "commonobligations.org", "www.commonobligations.org",
+    "freetheclit.com", "metadata.freetheclit.com", "www.freetheclit.com",
+    "torale.ai", "api.torale.ai", "docs.torale.ai",
+    "webwhen.ai", "api-staging.webwhen.ai", "api.webwhen.ai", "docs.webwhen.ai", "staging.webwhen.ai", "www.webwhen.ai",
   ])
 }
 
-resource "cloudflare_dns_record" "gateway_apex" {
-  for_each = local.gateway_apex_domains
+resource "cloudflare_dns_record" "edge" {
+  for_each = local.edge_hosts
 
-  zone_id = local.cloudflare_zone_ids[each.key]
+  zone_id = local.cloudflare_zone_ids[regex("[^.]+[.][^.]+$", each.key)]
   name    = each.key
   type    = "A"
-  content = module.networking.static_ip_address
+  content = "192.0.2.1"
   proxied = true
   ttl     = 1
+}
+
+moved {
+  from = cloudflare_dns_record.gateway_apex
+  to   = cloudflare_dns_record.edge
+}
+
+moved {
+  from = module.dns_agentstatuscodes.cloudflare_dns_record.records["www"]
+  to   = cloudflare_dns_record.edge["www.agentstatuscodes.org"]
+}
+
+moved {
+  from = module.dns_commonobligations.cloudflare_dns_record.records["www"]
+  to   = cloudflare_dns_record.edge["www.commonobligations.org"]
+}
+
+# Records ExternalDNS created. Stop ExternalDNS before applying: while it runs it
+# puts the Gateway IP back within a minute.
+import {
+  for_each = {
+    "api.bananagraph.com"      = "aef173f59cbda1957121ae95f2273a29"
+    "www.bananagraph.com"      = "a25350c656def291746a57feb92028d2"
+    "metadata.freetheclit.com" = "54c545a17f09f7ea6f5224920e99b06e"
+    "www.freetheclit.com"      = "d1a84f637ec39228b6f091dbead1de5d"
+    "api.torale.ai"            = "5610b589fa10ed451b811f470848300c"
+    "docs.torale.ai"           = "3ce270ad5485db5bc483d3815333e8b0"
+    "api-staging.webwhen.ai"   = "e21c1fe16ac9958a82712f62f2e2d528"
+    "api.webwhen.ai"           = "5902e6ddfeab839ae63e767b7510c1ca"
+    "docs.webwhen.ai"          = "bcacac9edd85e44ef02e8ff6b57570ae"
+    "staging.webwhen.ai"       = "6304717fbfb61de62c193a40ab10b933"
+    "www.webwhen.ai"           = "a5704d3d705bed4e9927d3ccbdb2ea91"
+  }
+  to = cloudflare_dns_record.edge[each.key]
+  id = "${local.cloudflare_zone_ids[regex("[^.]+[.][^.]+$", each.key)]}/${each.value}"
 }
