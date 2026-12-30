@@ -8,6 +8,11 @@ locals {
       routes    = { "agentstatuscodes.org" = "agent-status-codes" }
       redirects = { "www.agentstatuscodes.org" = "agentstatuscodes.org" }
     }
+    "commonobligations.org" = {
+      zone_id   = "8f92c9ba946d8c0752c65de5e61311b9"
+      routes    = { "commonobligations.org" = "common-obligations" }
+      redirects = { "www.commonobligations.org" = "commonobligations.org" }
+    }
   }
 
   routes = merge([

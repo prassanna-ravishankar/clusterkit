@@ -137,9 +137,9 @@ module "dns_agentstatuscodes" {
 }
 
 # commonobligations.org
-# The app chart serves the www → apex redirect at the shared Gateway. This
-# avoids requiring Cloudflare Rulesets permission from the DNS automation token.
-# The apex A record is cloudflare_dns_record.gateway_apex.
+# www is edge-only, like agentstatuscodes.org above: the redirect lives in
+# projects/static-sites/cloudflare. The apex A record is
+# cloudflare_dns_record.gateway_apex.
 module "dns_commonobligations" {
   source  = "./modules/cloudflare-dns"
   zone_id = local.cloudflare_zone_ids["commonobligations.org"]
