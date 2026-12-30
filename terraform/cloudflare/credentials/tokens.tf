@@ -28,11 +28,12 @@ module "terraform_cf_resources" {
       ]
     },
     {
-      # Relay, Webwhen staging and the protected registry admin route.
+      # Zones whose Worker routes Terraform owns.
       resources = merge(
         local.zone_resource["repowire.io"],
         local.zone_resource["webwhen.ai"],
         local.zone_resource["a2aregistry.org"],
+        local.zone_resource["bananagraph.com"],
       )
       permission_groups = [
         local.pg.zone_read,
@@ -313,6 +314,25 @@ module "repowire_sites_deploy" {
   policies = [{
     resources         = local.account_resource
     permission_groups = [local.pg.workers_scripts_write]
+  }]
+}
+
+# bananagraph deploy (wrangler): the Worker and its D1 migrations. Both scopes
+# cover the whole account. No R2 scope: binding a bucket needs only Workers
+# Scripts Write, and Terraform owns the bucket. Routes are Terraform's too.
+module "bananagraph_deploy" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "bananagraph-deploy"
+  item_title = "cloudflare-tf bananagraph-deploy"
+
+  policies = [{
+    resources = local.account_resource
+    permission_groups = [
+      local.pg.workers_scripts_write,
+      local.pg.d1_write,
+    ]
   }]
 }
 
