@@ -123,8 +123,8 @@ module "dns_feedforward" {
 
 # agentstatuscodes.org
 # www is an edge-only hostname: no HTTPRoute/pod backs it. The proxied A record
-# gives Cloudflare something to answer for, and the dynamic redirect below
-# rewrites www → apex before the request ever reaches the Gateway.
+# gives Cloudflare something to answer for, and the redirect in
+# projects/static-sites/cloudflare sends www → apex before it reaches an origin.
 module "dns_agentstatuscodes" {
   source  = "./modules/cloudflare-dns"
   zone_id = local.cloudflare_zone_ids["agentstatuscodes.org"]
