@@ -34,6 +34,10 @@ module "terraform_cf_resources" {
         local.zone_resource["webwhen.ai"],
         local.zone_resource["a2aregistry.org"],
         local.zone_resource["bananagraph.com"],
+        local.zone_resource["agentdance.ai"],
+        local.zone_resource["agentstatuscodes.org"],
+        local.zone_resource["commonobligations.org"],
+        local.zone_resource["freetheclit.com"],
       )
       permission_groups = [
         local.pg.zone_read,
@@ -41,10 +45,13 @@ module "terraform_cf_resources" {
       ]
     },
     {
-      # Legacy torale.ai hosts and www.webwhen.ai: edge redirects.
+      # Edge redirects: legacy torale.ai hosts and the www hosts.
       resources = merge(
         local.zone_resource["torale.ai"],
         local.zone_resource["webwhen.ai"],
+        local.zone_resource["agentstatuscodes.org"],
+        local.zone_resource["commonobligations.org"],
+        local.zone_resource["freetheclit.com"],
       )
       permission_groups = [
         local.pg.zone_read,
@@ -321,6 +328,22 @@ module "repowire_sites_deploy" {
   vault_id   = var.hermes_vault_id
   name       = "repowire-sites-deploy"
   item_title = "cloudflare-tf repowire-sites-deploy"
+
+  policies = [{
+    resources         = local.account_resource
+    permission_groups = [local.pg.workers_scripts_write]
+  }]
+}
+
+# Assets-only Workers of agent-status-codes, agentdance, clitcoin and
+# common-obligations. Workers Scripts Write can change every Worker in the
+# account. Routes and redirects are Terraform's.
+module "static_sites_deploy" {
+  source     = "../modules/account-token"
+  account_id = var.account_id
+  vault_id   = var.hermes_vault_id
+  name       = "static-sites-deploy"
+  item_title = "cloudflare-tf static-sites-deploy"
 
   policies = [{
     resources         = local.account_resource

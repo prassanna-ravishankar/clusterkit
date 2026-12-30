@@ -6,6 +6,7 @@ output "tokens" {
       terraform-cf-resources       = module.terraform_cf_resources
       billing-read                 = module.billing_read
       bananagraph-deploy           = module.bananagraph_deploy
+      static-sites-deploy          = module.static_sites_deploy
       a2a-registry-deploy          = module.a2a_registry_deploy
       a2a-registry-d1-read         = module.a2a_registry_d1_read
       repowire-relay-shadow-deploy = module.repowire_relay_shadow_deploy
