@@ -3,6 +3,11 @@
 # that host back to GKE while the cluster is up.
 locals {
   sites = {
+    "agentdance.ai" = {
+      zone_id   = "ce8389e46dfead41db9b3827698d1169"
+      routes    = { "agentdance.ai" = "agentdance-landing" }
+      redirects = {}
+    }
     "agentstatuscodes.org" = {
       zone_id   = "98ea7711f2eb89150f5ca8eb4d9d98cc"
       routes    = { "agentstatuscodes.org" = "agent-status-codes" }
