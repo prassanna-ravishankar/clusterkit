@@ -34,6 +34,7 @@ locals {
   }
 
   zone = {
+    "bananagraph.com" = "af3f2b2569cbaa24a2a2175d84b5a016"
     "a2aregistry.org" = "9dbe037cf8e69ded608e718dd47c4d95"
     "repowire.io"     = "6e404d07f03aa873cbdeb88ad125ae51"
     "webwhen.ai"      = "7fa3e0c710a8a413ecfe490f1a694894"
