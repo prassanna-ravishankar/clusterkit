@@ -68,6 +68,22 @@ module "dns_webwhen" {
   ]
 }
 
+# bananagraph.com
+# The apex A record is cloudflare_dns_record.gateway_apex; www and api are ExternalDNS's.
+module "dns_bananagraph" {
+  source  = "./modules/cloudflare-dns"
+  zone_id = local.cloudflare_zone_ids["bananagraph.com"]
+
+  records = [
+    # Clerk authentication (production instance id i4f3oa2pudnq). DNS only: Clerk needs them unproxied.
+    { name = "clerk.bananagraph.com", content = "frontend-api.clerk.services", type = "CNAME" },
+    { name = "accounts.bananagraph.com", content = "accounts.clerk.services", type = "CNAME" },
+    { name = "clkmail.bananagraph.com", content = "mail.i4f3oa2pudnq.clerk.services", type = "CNAME" },
+    { name = "clk._domainkey.bananagraph.com", content = "dkim1.i4f3oa2pudnq.clerk.services", type = "CNAME" },
+    { name = "clk2._domainkey.bananagraph.com", content = "dkim2.i4f3oa2pudnq.clerk.services", type = "CNAME" },
+  ]
+}
+
 # Preserve the proxied apex in place as the Worker takes over from GKE.
 moved {
   from = cloudflare_dns_record.gateway_apex["a2aregistry.org"]
