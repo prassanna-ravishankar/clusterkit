@@ -40,6 +40,11 @@ locals {
     "repowire.io"     = "6e404d07f03aa873cbdeb88ad125ae51"
     "torale.ai"       = "643857070153106adc3aa071170d54fe"
     "webwhen.ai"      = "7fa3e0c710a8a413ecfe490f1a694894"
+    # Static sites
+    "agentdance.ai"         = "ce8389e46dfead41db9b3827698d1169"
+    "agentstatuscodes.org"  = "98ea7711f2eb89150f5ca8eb4d9d98cc"
+    "commonobligations.org" = "8f92c9ba946d8c0752c65de5e61311b9"
+    "freetheclit.com"       = "4a47d7b69a61a9c99c52affc25233516"
   }
 
   account_resource = { "com.cloudflare.api.account.${var.account_id}" = "*" }
