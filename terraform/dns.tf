@@ -151,10 +151,8 @@ module "dns_repowire" {
 # "a-<apex>" falls outside the zone, which made ExternalDNS force-update the
 # apex A records on every sync. All gateway apexes now carry no ownership TXT.
 
-# Hostnames that left the GKE Gateway. Worker routes and redirects are in
-# projects/*/cloudflare. To go back to GKE, change only content below to
-# module.networking.static_ip_address. Don't revert the commit: that would
-# destroy these records.
+# Hostnames with no origin. Worker routes and redirects are in
+# projects/*/cloudflare.
 locals {
   edge_hosts = toset([
     "agentdance.ai",
