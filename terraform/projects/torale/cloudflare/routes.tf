@@ -3,8 +3,8 @@
 # Apply the fence first. Switch to the application only after import and verification.
 # The most specific pattern wins, so the path routes beat the host catchall.
 # Path patterns end in * so URLs with a query string still match.
-# The DNS records are proxied A records written by ExternalDNS (upsert-only),
-# so they stay when the GKE HTTPRoutes go.
+# DNS records are local.edge_hosts in root dns.tf: they have no origin, so a host
+# with no route returns a Cloudflare error.
 # Workers are deployed by wrangler (torale repo), with no routes in its config.
 
 locals {
@@ -49,7 +49,6 @@ resource "cloudflare_workers_route" "webwhen_production" {
 }
 
 # Separate from the application fence. Docs are static and use no app data.
-# Keep the existing proxied DNS record and Gateway fallback during recovery.
 resource "cloudflare_workers_route" "webwhen_docs" {
   zone_id = var.webwhen_zone_id
   pattern = "docs.webwhen.ai/*"

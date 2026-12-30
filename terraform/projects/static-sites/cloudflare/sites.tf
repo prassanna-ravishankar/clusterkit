@@ -1,6 +1,6 @@
 # One entry per zone. Add a host to routes only after its Worker is deployed
-# and checked. The proxied DNS records stay in place, so removing a route sends
-# that host back to GKE while the cluster is up.
+# and checked. DNS records are local.edge_hosts in root dns.tf: they have no
+# origin, so a host with no route or redirect returns a Cloudflare error.
 locals {
   sites = {
     "agentdance.ai" = {

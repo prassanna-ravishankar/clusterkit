@@ -1,6 +1,6 @@
 # All three hosts go to one Worker. Apply only after the Worker is deployed and
-# checked. The proxied A records stay on the Gateway IP (root dns.tf owns the
-# apex, ExternalDNS owns www and api), so removing the routes rolls back to GKE.
+# checked. DNS records are local.edge_hosts in root dns.tf: they have no origin,
+# so a host with no route returns a Cloudflare error.
 locals {
   worker_hosts = toset(["bananagraph.com", "www.bananagraph.com", "api.bananagraph.com"])
 }

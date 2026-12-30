@@ -5,6 +5,10 @@
 #   --namespace external-dns --create-namespace \
 #   -f docs/external-dns-values.yaml
 
+# Stopped: Terraform owns these records now (terraform/dns.tf). If it runs, it
+# points 11 of them back at the Gateway IP.
+replicaCount: 0
+
 # Sources to watch for DNS records
 sources:
   - service
