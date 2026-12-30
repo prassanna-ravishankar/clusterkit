@@ -40,6 +40,17 @@ module "terraform_cf_resources" {
         local.pg.workers_routes_write,
       ]
     },
+    {
+      # Legacy torale.ai hosts and www.webwhen.ai: edge redirects.
+      resources = merge(
+        local.zone_resource["torale.ai"],
+        local.zone_resource["webwhen.ai"],
+      )
+      permission_groups = [
+        local.pg.zone_read,
+        local.pg.dynamic_url_redirects_write,
+      ]
+    },
   ]
 }
 

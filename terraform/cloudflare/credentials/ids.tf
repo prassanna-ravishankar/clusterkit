@@ -27,6 +27,7 @@ locals {
     notifications_write         = "c3c847c5802d4ce3ba00e3e97b3c8555"
     zone_read                   = "c8fed203ed3043cba015a93ad1616f1f"
     workers_routes_write        = "28f4b596e7d643029c524985477ae49a"
+    dynamic_url_redirects_write = "74e1036f577a48528b78d2413b40538d"
     cache_purge                 = "e17beae8b8cb423a99b1730f21238bed"
     ai_gateway_read             = "4dc8917b4b40457d88d3035d5dadb054"
     ai_gateway_write            = "6c8a3737f07f46369c1ea1f22138daaf" # dashboard: "AI Gateway Edit"
@@ -37,6 +38,7 @@ locals {
     "bananagraph.com" = "af3f2b2569cbaa24a2a2175d84b5a016"
     "a2aregistry.org" = "9dbe037cf8e69ded608e718dd47c4d95"
     "repowire.io"     = "6e404d07f03aa873cbdeb88ad125ae51"
+    "torale.ai"       = "643857070153106adc3aa071170d54fe"
     "webwhen.ai"      = "7fa3e0c710a8a413ecfe490f1a694894"
   }
 
