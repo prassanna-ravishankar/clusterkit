@@ -18,6 +18,14 @@ locals {
       routes    = { "commonobligations.org" = "common-obligations" }
       redirects = { "www.commonobligations.org" = "commonobligations.org" }
     }
+    "freetheclit.com" = {
+      zone_id = "4a47d7b69a61a9c99c52affc25233516"
+      routes = {
+        "freetheclit.com"          = "clitcoin-web"
+        "metadata.freetheclit.com" = "clitcoin-metadata"
+      }
+      redirects = { "www.freetheclit.com" = "freetheclit.com" }
+    }
   }
 
   routes = merge([
