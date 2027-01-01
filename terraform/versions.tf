@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.6.0"
+  required_version = ">= 1.7.0"
 
   # Remote state in GCS — create bucket first with scripts/bootstrap-backend.sh
   # Then run: terraform init -migrate-state
